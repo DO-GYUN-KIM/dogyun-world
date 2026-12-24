@@ -52,6 +52,8 @@
     <div class="ld"><i id="bar"></i></div><p id="msg">테크노빌딩 불 켜는 중</p>
   </div>
 </section>
+<script>/* 게임이 시작도 못 하는 기기에서 멈춘 화면 대신 까닭을 보여 줍니다 */
+addEventListener('error',function(e){var m=document.getElementById('msg');if(window.__game||!m||e.target&&e.target.tagName&&e.target.tagName!=='SCRIPT')return;m.textContent=/webgl/i.test(e.message||'')?'이 브라우저에서는 3D 화면을 켤 수 없습니다. 사파리나 크롬으로 열어 보십시오.':'불러오지 못했습니다. 연결을 확인하고 새로 고침해 보십시오.';},true);</script>
 <script src="app-install.js"></script>
 <script type="module" src="core/app.js"></script>
 </body>
