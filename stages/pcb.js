@@ -2,13 +2,14 @@
 import {tidy} from './lib_hud.js';
 import {Feel,relabel} from './lib_feel.js';
 import {THREE,PAL,batch,label,billboard,glow,glowTex,sky,lights,ChaseCam,Path,Car,Sparks,clamp,lerp,damp,dampA,wrap,smooth,fmtT,rng,TAU,pool} from '../core/kit.js';
-import {board,chibi,xray,xrayAt} from './lib_lab.js';
+import {board,hero,xray,xrayAt} from './lib_lab.js';
 const K=10,HW=3,SP=3.0,LIMIT=210,C0='#c98a34',GOLD='#ffc04a',BLUE='#5cc8ff';
 export const goals=[{id:'line',text:'선 이탈(000) 없이 다섯 건 배달하기'},{id:'cut',text:'COM 핀 배선을 한 번도 빗나가지 않고 끊기'},{id:'both',text:'센서 보드와 먹스 보드를 충돌 없이 지나기'}];
 export const hard='후륜 모터 때문에 차가 한쪽으로 틀어집니다 (2025년 12월 8일 기록)';
 export default class PCB{
   constructor(c){this.c=c;}
   async init(){
+    this.hd=await this.c.json('hero');
     const {scene,camera,q}=this.c,D=this.D=await this.c.json('pcbcity');this.R=rng(251104);
     this.P=D.pads.map((p,i)=>({i,x:p[0]*K,z:-p[1]*K,r:Math.max(5.5,p[2]*K),sq:p[3],net:p[4],b:p[6],e:[]}));
     this.E=D.edges.map((e,i)=>{const pts=[];for(let k=0;k<e[4].length;k+=2)pts.push([e[4][k]*K,-e[4][k+1]*K]);return{i,net:e[0],ly:e[1],a:e[2],b:e[3],pts};});
@@ -105,7 +106,7 @@ export default class PCB{
     b.tube([[.6,2.4,1.6],[1.4,2.9,2.4],[.8,1.2,3.3]],.09,'#f4c430',{seg:10,rs:4});b.tube([[-.5,2.4,1.6],[-1.3,2.8,2.5],[-.9,1.2,3.3]],.09,'#d8402f',{seg:10,rs:4});b.box(0,1.35,-3.3,3,.7,.25,'#f0682e');for(const s of[-1,1])e.box(s*1.15,1.4,-3.45,.6,.3,.06,'#ff4a35');
     v.add(b.mesh({type:'std',roughness:.55}),e.mesh({type:'basic',cast:false}));this.wh=[];for(const x of[-1,1])for(const z of[-1.9,1.9]){const w=batch();w.cyl(0,0,0,1.05,1.05,.75,'#17191b',{rz:Math.PI/2,seg:18});w.cyl(x*.2,0,0,.62,.62,.6,'#f4c430',{rz:Math.PI/2,seg:12});for(let i=0;i<5;i++)w.box(x*.52,Math.cos(i*1.257)*.35,Math.sin(i*1.257)*.35,.05,.18,.18,'#23292d');const m=w.mesh();m.position.set(x*2.05,1.05,z);v.add(m);this.wh.push(m);}
     this.irs=[1,0,-1].map(i=>{const s=glow('#ff5a44',2.6,.9);s.position.set(i*SP,1.5,3.7);v.add(s);const m=new THREE.Mesh(new THREE.SphereGeometry(.36,8,6),new THREE.MeshBasicMaterial({color:'#ff5a44'}));m.position.set(i*SP,1.45,3.5);v.add(m);return{s,m};}); // [왼쪽,가운데,오른쪽]
-    const d=chibi({s:3.4});d.root.position.set(0,1.6,-.7);d.lL.rotation.x=d.lR.rotation.x=-1.45;d.aL.rotation.x=d.aR.rotation.x=-1.1;v.add(d.root);this.dr=d;
+    const d=hero(this.hd,{s:2.7,outfit:'sweater',sit:true});d.root.position.set(0,.95,-.9);d.aL.rotation.x=d.aR.rotation.x=-1.1;v.add(d.root);this.dr=d;
     this.pk=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.5,1.5),new THREE.MeshStandardMaterial({color:'#7ad0ff',emissive:'#7ad0ff',emissiveIntensity:.35,roughness:.5}));this.pk.position.set(0,2.6,-2.6);this.pk.castShadow=true;v.add(this.pk);this.ug=glow('#ffcf87',16,.35);this.ug.position.y=.6;v.add(this.ug);this.c.scene.add(v);}
   panel(){const W=innerWidth,s=W<760||innerHeight<460;this.bw=s?Math.min(200,W*.52):262;this.bh=Math.round(this.bw*.3);this.irw=s?58:80;this.bd=board(this.c.ui,this.bw+this.irw,this.bh,{left:'14px',top:'112px'});this.py=-1;}
   resize(){this.bd?.el.remove();if(this.mode!=='end')this.panel();}

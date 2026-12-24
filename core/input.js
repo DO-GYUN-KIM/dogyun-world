@@ -26,7 +26,7 @@ export class Input{
     dom.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});try{dom.setPointerCapture(e.pointerId)}catch(_){ }});
     dom.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===2){p.x=e.clientX;p.y=e.clientY;const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),d0=Math.hypot(a.sx-b.sx,a.sy-b.sy)||1;if(!P.pz&&Math.abs(d/d0-1)>.28){P.pz=1;this.emit('pinch',d>d0?1:-1);}return;}P.pz=0;this.lx+=e.clientX-p.x;this.ly+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;});
     const up=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);
-      if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<9&&performance.now()-p.t<450){const r=dom.getBoundingClientRect();
+      if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<12&&performance.now()-p.t<900){const r=dom.getBoundingClientRect();
         this.taps.push({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)});}};
     dom.addEventListener('pointerup',up);dom.addEventListener('pointercancel',e=>P.delete(e.pointerId));
     dom.addEventListener('wheel',e=>{this.emit('wheel',e.deltaY);},{passive:true});
@@ -55,7 +55,7 @@ export class Input{
       z.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
       const end=e=>{if(e.pointerId!==id)return;id=null;this.tx=this.ty=this.tm=0;n.style.transform='';s.classList.remove('on','full');s.style.left=s.style.top=s.style.bottom='';
         // 스틱 자리에서 짧게 누른 것은 화면 누르기로 넘깁니다
-        if(e.type==='pointerup'&&mvd<9&&performance.now()-t0<450){const r=this.dom.getBoundingClientRect();this.taps.push({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)});}};
+        if(e.type==='pointerup'&&mvd<12&&performance.now()-t0<900){const r=this.dom.getBoundingClientRect();this.taps.push({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)});}};
       z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end);z.addEventListener('lostpointercapture',end);this.relS=()=>{if(id!==null)end({pointerId:id,type:'blur'});};
     }
     const g=document.createElement('div');g.className='pad';r.append(g);

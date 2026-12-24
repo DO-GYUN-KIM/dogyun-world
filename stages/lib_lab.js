@@ -1,6 +1,7 @@
 // 연구실 스테이지 공용: 빛나는 점 구름, 화면 캔버스 패널, 꼬마 도균
-import {THREE,PAL,batch,TAU} from '../core/kit.js';
+import {THREE,TAU} from '../core/kit.js';
 import {h} from '../core/ui.js';
+import {Hero} from '../core/hero.js';
 // 하나씩 켜지는 점. add(x,y,z,r,g,b,시각) → 새 점은 잠깐 희게 번쩍인 뒤 자기 색으로 가라앉습니다.
 export class Cloud{
   constructor(scene,cap,{size=.03,fade=.9,rest=.75,add=true,min=1.5,maxPx:max=26}={}){this.max=cap;this.n=0;this.w=0;const g=this.g=new THREE.BufferGeometry();
@@ -25,17 +26,8 @@ export const COL={};export const rgb=c=>COL[c]??=(()=>{const k=new THREE.Color(c
 // 종이색 테두리의 캔버스 패널. draw(g,w,h)는 논리 좌표로 그립니다.
 export function board(ui,w,hh,css={},cls=''){const e=h('div',cls),c=document.createElement('canvas'),r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=hh*r;Object.assign(c.style,{width:'100%',display:'block'});e.append(c);
   Object.assign(e.style,{background:'#f6f3ea',padding:'4px',boxShadow:'0 6px 18px #0005',pointerEvents:'none'});ui.panel(e,{width:w+8+'px',...css});e.style.pointerEvents='none';const g=c.getContext('2d');g.scale(r,r);return{el:e,c,g,w,h:hh};}
-// 꼬마 도균: 앞가르마 검은 머리, 얇은 동그란 안경, 세이지색 스웨터. 키 약 1.0(머리가 큰 비율). 앞은 +z.
-export function chibi({s=1,tool=true}={}){const root=new THREE.Group(),body=new THREE.Group();root.add(body);const V={type:'std',roughness:.8};
-  const S='#6f8f74',S2='#5f7d65',sk=PAL.skin,H='#211d1f';
-  const t=batch();t.cyl(0,.36,0,.125,.16,.24,S,{seg:14});t.cyl(0,.485,0,.075,.12,.05,S,{seg:14});t.tor(0,.25,0,.155,.018,S2,{rx:Math.PI/2,seg:16});t.tor(0,.505,0,.068,.018,'#f2efe6',{rx:Math.PI/2,seg:14});for(const x of[-.05,0,.05])t.box(x,.37,.135,.014,.2,.02,S2,{rx:-.13});t.cyl(0,.225,0,.14,.13,.06,'#2c3440',{seg:14});const torso=t.mesh(V);body.add(torso);
-  const hd=new THREE.Group();hd.position.y=.52;body.add(hd);const b=batch();b.sph(0,.2,0,.205,sk,{seg:18,sy:.98,sz:.94});for(const x of[-1,1]){b.sph(x*.2,.18,0,.036,sk,{seg:8});b.sph(x*.074,.19,.186,.02,'#1b1a1c',{seg:8,sy:1.25,sz:.4});b.tor(x*.078,.19,.198,.055,.0055,'#3b3a3c',{seg:22,rs:5});b.box(x*.076,.262,.178,.066,.013,.02,H,{rz:-x*.1});b.sph(x*.12,.12,.158,.024,'#e79a83',{seg:8,sz:.3});}
-    b.box(0,.196,.2,.05,.008,.008,'#3b3a3c');b.sph(0,.15,.196,.018,'#e6b091',{seg:8});b.box(0,.098,.186,.05,.01,.012,'#a8503f');
-    // 머리카락: 뒤통수 + 양쪽으로 갈라진 앞머리
-    b.sph(0,.245,-.03,.222,H,{seg:16,sy:.94,sz:.95});for(const x of[-1,1]){b.sph(x*.105,.35,.09,.112,H,{seg:12,sx:1.05,sy:.62,sz:1.05,rz:-x*.42});b.sph(x*.17,.275,.1,.07,H,{seg:10,sx:.6,sy:1.15,sz:.8,rz:x*.18});b.sph(x*.192,.21,.02,.055,H,{seg:8,sx:.5,sy:1.2,sz:1.2});}
-    b.sph(0,.4,-.02,.1,H,{seg:10,sx:1.3,sy:.5});const head=b.mesh({...V,roughness:.7});hd.add(head);
-  const limb=(x,y,c,len,r,end,ec)=>{const p=new THREE.Group();p.position.set(x,y,0);const l=batch();l.cyl(0,-len/2,0,r,r*.9,len,c,{seg:10});if(end==='hand')l.sph(0,-len-.012,0,r*1.02,ec,{seg:10});else l.rbox(0,-len-.012,.03,r*2.1,.06,r*3.2,.015,ec);const m=l.mesh(V);m.receiveShadow=false;p.add(m);body.add(p);return p;};
-  const aL=limb(.155,.45,S,.17,.045,'hand',sk),aR=limb(-.155,.45,S,.17,.045,'hand',sk),lL=limb(.066,.21,'#2c3440',.15,.055,'foot','#e9e6dd'),lR=limb(-.066,.21,'#2c3440',.15,.055,'foot','#e9e6dd');
-  aL.rotation.z=.18;aR.rotation.z=-.18;root.scale.setScalar(s);
-  return{root,body,head:hd,aL,aR,lL,lR,walk(ph,k){const a=Math.sin(ph)*.95*k;lL.rotation.x=a;lR.rotation.x=-a;aL.rotation.x=-a*.8;body.position.y=Math.abs(Math.cos(ph))*.03*k;hd.rotation.z=Math.sin(ph)*.04*k;return a;}};}
+// 주인공을 장면 크기에 맞춰 세웁니다. 캠퍼스에서 걷는 그 모델 그대로이고, 팔다리는 장면이 직접 움직입니다. 앞은 +z.
+export function hero(data,{s=1,outfit='coat',sit=false}={}){const h=new Hero(data,{outfit}),root=new THREE.Group(),body=new THREE.Group();h.g.scale.setScalar(s);body.add(h.g);root.add(body);
+  h.eL.rotation.x=h.eR.rotation.x=-.25;h.aL.rotation.z=.12;h.aR.rotation.z=-.12;if(sit){h.hip.position.y=.5;h.lL.rotation.x=h.lR.rotation.x=-1.5;h.kL.rotation.x=h.kR.rotation.x=1.35;h.eL.rotation.x=h.eR.rotation.x=-.5;}
+  return{h,root,body,head:h.head,aL:h.aL,aR:h.aR,lL:h.lL,lR:h.lR,walk(ph,k){const S=Math.sin(ph),C=Math.cos(ph),a=S*.95*k;h.lL.rotation.x=a;h.lR.rotation.x=-a;h.kL.rotation.x=Math.max(0,-C)*1.3*k+.05;h.kR.rotation.x=Math.max(0,C)*1.3*k+.05;h.aL.rotation.x=-a*.8;h.eL.rotation.x=-.3-k*.9;h.eR.rotation.x=-.12;body.position.y=Math.abs(C)*.04*k*s;h.head.rotation.z=S*.03*k;return a;}};}
 export{TAU};

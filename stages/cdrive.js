@@ -1,7 +1,7 @@
 // C드라이브 던전: 트리맵 바닥 위의 액션 던전. 규칙은 전부 step()에 있습니다. x 오른쪽, -z 화면 위쪽.
 import {tidy} from './lib_hud.js';
 import {THREE,PAL,batch,label,billboard,glow,glowTex,lights,Solids,Sparks,clamp,lerp,damp,dampA,wrap,smooth,fmtT,rng,TAU} from '../core/kit.js';
-import {board,chibi,xray,xrayAt} from './lib_lab.js';
+import {board,hero,xray,xrayAt} from './lib_lab.js';
 const LIMIT=280,GB=128.5,NF=14651,HPM=8;
 const ROOM={S:{r:[0,10,-10,0],c:'#3c8d92',n:'C:\\'},D:{r:[10,26,-12,0],c:'#c9a12c',n:'Downloads'},W:{r:[26,38,-12,0],c:'#3563c4',n:'Windows'},N:{r:[38,50,-14,0],c:'#3b8a4a',n:'node_modules'},T:{r:[38,50,-26,-14],c:'#a04a86',n:'Temp'},B:{r:[4,38,-38,-12],c:'#b8402c',n:'RdClientAutoTrace'}};
 const GATE=[{x:10,z:-5,v:1},{x:26,z:-6,v:1},{x:38,z:-6,v:1},{x:44,z:-14,v:0},{x:38,z:-19.6,v:1}],GW=2.6;
@@ -11,6 +11,7 @@ export const hard='로그가 훨씬 빨리 다시 찹니다. 처음 발견 때�
 export default class CDrive{
   constructor(c){this.c=c;}
   async init(){
+    this.hd=await this.c.json('hero');
     const {scene,camera,q}=this.c;this.R=rng(1123);
     const h=this.h={x:3.2,z:-3,vx:0,vz:0,yaw:Math.PI,hp:HPM,at:0,combo:0,cd:0,dash:0,dcd:0,inv:0,hurt:0,ph:0,mv:0};
     this.t=0;this.stop=0;this.en=[];this.pr=[];this.tg=[];this.fx=[];this.pop=[];this.sys=0;this.res=3;this.kill=0;this.gauge=0;this.gb=0;this.room='S';this.phase='play';this.spawned={};this.open=GATE.map(()=>0);this.lens=false;this.shut=false;this.ck={x:3.2,z:-3};this.bt=0;this.gy=0;
@@ -63,7 +64,7 @@ export default class CDrive{
     // '조사 안 함' 덮개: 돋보기를 얻으면 걷힙니다
     {const cv=document.createElement('canvas');cv.width=1024;cv.height=784;const g=cv.getContext('2d');g.fillStyle='#46535c';g.fillRect(0,0,1024,784);g.strokeStyle='#54626b';g.lineWidth=26;for(let i=-10;i<26;i++){g.beginPath();g.moveTo(i*80,0);g.lineTo(i*80+784,784);g.stroke();}g.strokeStyle='#8a989e';g.lineWidth=8;g.setLineDash([30,20]);g.strokeRect(20,20,984,744);g.fillStyle='#d9e2e4';g.font='400 104px "Gasoek One","Noto Sans CJK KR",sans-serif';g.textAlign='center';g.fillText('조사 안 함',512,640);g.font='600 40px "IBM Plex Sans KR","Noto Sans CJK KR",sans-serif';g.fillText('다섯 폴더 보고서에 없음',512,706);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshLambertMaterial({map:t,transparent:true}),e=new THREE.MeshLambertMaterial({color:'#2f3a42',transparent:true});this.cov=new THREE.Mesh(new THREE.BoxGeometry(33.2,1.7,25.2),[e,e,m,e,e,e]);this.cov.position.set(21,.85,-25);this.cov.receiveShadow=true;scene.add(this.cov);}
     // 주인공과 망치
-    const H=this.H=chibi({s:1.18});scene.add(H.root);const hm=batch();hm.cyl(0,.32,0,.028,.034,.9,'#a9794d',{seg:8});hm.rbox(0,.82,.0,.3,.26,.62,.05,'#f6f3ea');hm.rbox(0,.82,.27,.26,.22,.06,.02,'#d9d2c0');hm.box(0,.82,.0,.32,.09,.3,'#f0682e');const kt=label('Shift',{h:.13,color:'#10202b'});kt.position.set(.155,.82,-.16);kt.rotation.y=Math.PI/2;const k2=label('Del',{h:.13,color:'#c9321f'});k2.position.set(.156,.82,.19);k2.rotation.y=Math.PI/2;this.ham=new THREE.Group();const hmm=hm.mesh({type:'std',roughness:.5});this.ham.add(hmm,kt,k2);this.ham.position.set(0,-.18,.02);this.ham.rotation.x=1.35;H.aR.add(this.ham);
+    const H=this.H=hero(this.hd,{s:1.12,outfit:'sweater'});scene.add(H.root);const hm=batch();hm.cyl(0,.32,0,.028,.034,.9,'#a9794d',{seg:8});hm.rbox(0,.82,.0,.3,.26,.62,.05,'#f6f3ea');hm.rbox(0,.82,.27,.26,.22,.06,.02,'#d9d2c0');hm.box(0,.82,.0,.32,.09,.3,'#f0682e');const kt=label('Shift',{h:.13,color:'#10202b'});kt.position.set(.155,.82,-.16);kt.rotation.y=Math.PI/2;const k2=label('Del',{h:.13,color:'#c9321f'});k2.position.set(.156,.82,.19);k2.rotation.y=Math.PI/2;this.ham=new THREE.Group();const hmm=hm.mesh({type:'std',roughness:.5});this.ham.add(hmm,kt,k2);this.ham.position.set(0,-.55,.03);this.ham.rotation.x=1.35;H.aR.add(this.ham);
     this.slash=new THREE.Mesh(new THREE.RingGeometry(.75,1.95,28,1,0,2.5),new THREE.MeshBasicMaterial({color:'#fff2c8',transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));this.slash.rotation.order='YXZ';scene.add(this.slash);
     this.wave=new THREE.Mesh(new THREE.RingGeometry(.86,1,56),new THREE.MeshBasicMaterial({color:'#ffcf87',transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));this.wave.rotation.x=-Math.PI/2;scene.add(this.wave);this.hg=glow('#ffe2b0',3.4,.26);scene.add(this.hg);
     // 적 모양(인스턴스)

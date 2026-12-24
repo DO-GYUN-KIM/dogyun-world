@@ -1,6 +1,7 @@
 // scan · mtbus · r2 · wave 공용 도우미
 import {THREE,batch,clamp,FONT,TAU,glowTex} from '../core/kit.js';
 import {h} from '../core/ui.js';
+import {human} from './lib_human.js';
 export const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const tall=c=>c.app.w/c.app.h<.8;
 export const low=c=>c.app.h<480;
@@ -62,16 +63,7 @@ export function say(c,who,text,sec=3.2,b=212){c.ui.caption(who,text,sec);capFit(
 export function capFit(c,b=212){const e=c.ui.capEl;if(!e)return;const q=c.ui.ch?.el.offsetHeight||0,t=c.ui.hud.classList.contains('touch');if(!t){e.style.bottom=(q?q+30:26)+'px';return;}e.style.top='auto';if(tall(c))e.style.bottom=(q?q+30:b)+'px';else{e.style.bottom=(q?q+24:12)+'px';e.style.translate='-50% 0';e.style.left='53%';e.style.width='min(372px,44vw)';e.style.padding='8px 14px 9px';}}
 // 작은 사람. b=Batch, o={x,y,z,ry,s,top,pants,hair,skin,sit,style,bag,cap,glasses,arms:'down|up|front|none',face:'plain|sick|sleep|happy'}
 export const TOPS=['#3b6fd6','#e2571f','#3fae6a','#f4c430','#8a5bd0','#d8402f','#49a9a6','#e8e4da','#24404f','#e88aa6','#7a8f3c','#b0764a'];
-export function guy(b,o={}){const{x=0,y=0,z=0,ry=0,s=1,top='#3b6fd6',pants='#2b3440',hair='#241c1a',skin='#f0c6a2',sit=false,style=0,bag=null,cap=null,glasses=false,arms='down',face='plain',eyes=true}=o,M=b.m0;b.set(x,y,z,ry,s);const h=sit?-.3:0;
-  if(sit)for(const k of[-.1,.1]){b.rbox(k,.42,.2,.17,.17,.46,.04,pants);b.box(k,.2,.38,.14,.36,.14,pants);b.rbox(k,.04,.43,.16,.1,.25,.03,'#e9e6dc');}else for(const k of[-.1,.1]){b.rbox(k,.36,0,.17,.56,.19,.04,pants);b.rbox(k,.06,.05,.17,.12,.28,.03,'#e9e6dc');}
-  b.rbox(0,.9+h,0,.46,.58,.3,.08,top);b.cyl(0,1.2+h,0,.09,.1,.1,skin,{seg:8});
-  const arm=(k,a,c)=>{b.rod([k*a[0],a[1]+h,a[2]],[k*c[0],c[1]+h,c[2]],.07,top,7);b.sph(k*(c[0]+.01),c[1]+h+(c[1]>1.3?.08:-.05),c[2]+.03,.08,skin,{seg:7});};
-  for(const k of[-1,1])if(arms==='up')arm(k,[.25,1.1,0],[.36,1.52,.05]);else if(arms==='front')arm(k,[.26,1.08,0],[.24,.86,.3]);else if(arms!=='none')arm(k,[.27,1.1,0],[.32,.76,.03]);
-  const H=1.5+h;b.sph(0,H,0,.27,face==='sick'?'#cfd79a':skin,{seg:14,sy:.98});for(const k of[-1,1])b.sph(k*.26,H-.02,0,.055,skin,{seg:6});
-  if(eyes){for(const k of[-1,1]){if(face==='sleep')b.box(k*.095,H-.02,.258,.075,.014,.012,'#1d1a1a');else b.sph(k*.095,H-.015,.245,.034,'#1d1a1a',{seg:7,sz:.5,sy:1.25});if(face!=='sick')b.sph(k*.16,H-.09,.215,.035,'#f09a86',{seg:6,sz:.35,sy:.6});}if(face==='happy')b.sph(0,H-.11,.24,.05,'#8a2f28',{seg:7,sz:.4,sy:.7});else b.box(0,H-.115,.262,.06,.014,.01,'#8a4a40',{rz:face==='sick'?.3:0});}
-  if(style===4)b.sph(0,H+.035,-.015,.272,hair,{seg:12,sy:.92,sz:.95});else{b.sph(0,H+.07,-.035,.285,hair,{seg:12,sy:.86});b.rbox(0,H+.16,.17,.4,.13,.16,.05,hair,{rx:.35});}
-  if(style===1){b.rbox(0,H-.1,-.17,.52,.42,.22,.08,hair);for(const k of[-1,1])b.rbox(k*.25,H-.08,-.02,.08,.36,.2,.03,hair);}if(style===2){b.sph(0,H+.12,-.32,.1,hair,{seg:8});b.sph(0,H-.08,-.38,.09,hair,{seg:8,sy:2});}if(style===3)for(let i=0;i<9;i++){const a=i/9*TAU;b.sph(Math.cos(a)*.2,H+.2,Math.sin(a)*.18-.03,.11,hair,{seg:7});}
-  if(glasses){for(const k of[-1,1])b.tor(k*.1,H-.01,.27,.07,.012,'#20242a',{seg:12,rs:4});b.box(0,H-.005,.28,.06,.014,.014,'#20242a');}if(cap){b.sph(0,H+.1,-.01,.295,cap,{seg:12,sy:.8});b.rbox(0,H+.1,.28,.34,.04,.24,.015,cap,{rx:.12});}if(bag)b.rbox(0,.92+h,-.25,.4,.52,.22,.07,bag);b.m0=M;return b;}
+export const guy=(b,o={})=>human(b,o);
 // 인스턴스 배치: list=[{x,y,z,r,s,c}]
 export function inst(geo,mat,list,{cast=true,color=false}={}){const m=new THREE.InstancedMesh(geo,mat,list.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),P=new THREE.Vector3(),S=new THREE.Vector3();list.forEach((o,i)=>{q.setFromEuler(e.set(o.rx||0,o.r||0,o.rz||0));const s=o.s||1;M.compose(P.set(o.x,o.y||0,o.z),q,S.set(o.sx||s,o.sy||s,o.sz||s));m.setMatrixAt(i,M);if(color)m.setColorAt(i,c.set(o.c||'#fff'));});m.castShadow=cast;m.receiveShadow=true;m.computeBoundingSphere();return m;}
 // 빛무리 여러 개를 한 번에: [{x,y,z,s,c}] · on(0..1) 켜진 정도

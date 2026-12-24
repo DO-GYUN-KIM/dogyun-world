@@ -1,5 +1,6 @@
 // brake · light · wave · mtbus · talk 공용: 카메라 구도, 반사 환경, 캔버스 화면, 인형
 import {THREE,FONT,canvas,texture,clamp,lerp,mat} from '../core/kit.js';
+import {human} from './lib_human.js';
 export const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const tall=c=>c.app.w/c.app.h<.8;
 
@@ -25,24 +26,7 @@ export class Screen{constructor(w,h,W,H,o={}){this.cv=canvas(w,h,()=>{});this.g=
 export const F=(px,w=700,k='b')=>`${w} ${px}px ${FONT[k]}`;
 export function wrap(g,t,w){const o=[];for(const L of String(t).split('\n')){let s='';for(const x of L.split(' ')){const n=s?s+' '+x:x;if(s&&g.measureText(n).width>w){o.push(s);s=x;}else s=n;}o.push(s);}return o;}
 // 작은 사람. b=Batch, o={x,y,z,ry,s,top,pants,hair,skin,sit,style,bag,cap,glasses,arms:'down|up|front|none'}
-export function person(b,o={}){const {x=0,y=0,z=0,ry=0,s=1,top='#3b6fd6',pants='#2b3440',hair='#241c1a',skin='#f0c6a2',sit=false,style=0,bag=null,cap=null,glasses=false,arms='down',shoes='#e9e6dc',lean=0,eyes=true,lod=0}=o,L=(...v)=>v[lod],R=(x,y,z,w,h,d,r,c,q)=>lod?b.box(x,y,z,w,h,d,c,q):b.rbox(x,y,z,w,h,d,r,c,q);const M=b.m0;b.set(x,y,z,ry,s);const h=sit?-.3:0;
-  if(sit){for(const k of[-.1,.1]){R(k,.42,.2,.17,.17,.46,.04,pants);b.box(k,.2,.38,.14,.36,.14,pants);R(k,.04,.43,.16,.1,.25,.03,shoes);}}
-  else for(const k of[-.1,.1]){R(k,.36,0,.17,.56,.19,.04,pants);R(k,.06,.05,.17,.12,.28,.03,shoes);}
-  b.rbox(0,.9+h,lean,.46,.58,.3,.08,top);b.cyl(0,1.2+h,lean,.09,.1,.1,skin,{seg:L(8,5,4)});
-  if(arms==='up')for(const k of[-1,1]){b.rod([k*.25,1.1+h,lean],[k*.36,1.52+h,lean+.05],.07,top,L(7,5,4));b.sph(k*.38,1.6+h,lean+.06,.085,skin,{seg:L(7,5,4)});}
-  else if(arms==='front')for(const k of[-1,1]){b.rod([k*.26,1.08+h,lean],[k*.24,.86+h,lean+.3],.07,top,L(7,5,4));b.sph(k*.22,.84+h,lean+.36,.08,skin,{seg:L(7,5,4)});}
-  else if(arms==='clap')for(const k of[-1,1]){b.rod([k*.26,1.08+h,lean],[k*.06,1.02+h,lean+.32],.07,top,L(7,5,4));b.sph(k*.05,1.03+h,lean+.37,.08,skin,{seg:L(7,5,4)});}
-  else if(arms!=='none')for(const k of[-1,1]){b.rod([k*.27,1.1+h,lean],[k*.32,.76+h,lean+.03],.07,top,L(7,5,4));b.sph(k*.33,.7+h,lean+.04,.08,skin,{seg:L(7,5,4)});}
-  const H=1.5+h;b.sph(0,H,lean,.27,skin,{seg:L(14,10,8),sy:.98});if(lod<2)for(const k of[-1,1])b.sph(k*.26,H-.02,lean,.055,skin,{seg:L(6,4)});
-  if(eyes){for(const k of[-1,1]){b.sph(k*.095,H-.015,lean+.245,.034,'#1d1a1a',{seg:L(7,5,4),sz:.5,sy:1.25});if(lod<2)b.sph(k*.16,H-.09,lean+.215,.035,'#f09a86',{seg:L(6,4),sz:.35,sy:.6});}b.box(0,H-.115,lean+.262,.06,.014,.01,'#8a4a40');}
-  // 머리카락: 0 짧은, 1 단발, 2 묶음, 3 곱슬, 4 까까머리
-  if(style===4)b.sph(0,H+.035,lean-.015,.272,hair,{seg:L(12,8,7),sy:.92,sz:.95});else{b.sph(0,H+.07,lean-.035,.285,hair,{seg:L(12,8,7),sy:.86});b.rbox(0,H+.16,lean+.17,.4,.13,.16,.05,hair,{rx:.35});}
-  if(style===1){b.rbox(0,H-.1,lean-.17,.52,.42,.22,.08,hair);for(const k of[-1,1])b.rbox(k*.25,H-.08,lean-.02,.08,.36,.2,.03,hair);}
-  if(style===2){b.sph(0,H+.12,lean-.32,.1,hair,{seg:8});b.sph(0,H-.08,lean-.38,.09,hair,{seg:8,sy:2});}
-  if(style===3)for(let i=0;i<9;i++){const a=i/9*Math.PI*2;b.sph(Math.cos(a)*.2,H+.2,lean+Math.sin(a)*.18-.03,.11,hair,{seg:L(7,5,4)});}
-  if(glasses){for(const k of[-1,1])b.tor(k*.1,H-.01,lean+.27,.07,.012,'#20242a',{seg:12,rs:4});b.box(0,H-.005,lean+.28,.06,.014,.014,'#20242a');}
-  if(cap){b.sph(0,H+.1,lean-.01,.295,cap,{seg:12,sy:.8});b.rbox(0,H+.1,lean+.28,.34,.04,.24,.015,cap,{rx:.12});}
-  if(bag)b.rbox(0,.92+h,lean-.25,.4,.52,.22,.07,bag);b.m0=M;return b;}
+export const person=(b,o={})=>human(b,o);
 export const TOPS=['#3b6fd6','#e2571f','#3fae6a','#f4c430','#8a5bd0','#d8402f','#49a9a6','#f6f3ea','#24404f','#e88aa6','#7a8f3c','#b0764a'];
 // 끝이 둥근 링크 판(구멍·슬롯 포함). 원점이 왼쪽 구멍, +x로 길이 L
 export function linkGeom(L,r,{t=.12,hole=.07,slot=null,r2=r,wins=null}={}){const s=new THREE.Shape(),a=Math.asin(clamp((r-r2)/L,-1,1));s.absarc(0,0,r,Math.PI/2-a,Math.PI*1.5+a,false);s.absarc(L,0,r2,Math.PI*1.5+a,Math.PI*2.5-a,false);s.closePath();

@@ -28,7 +28,7 @@ class App{
     guardContext(this);
     this.input.on('pinch',s=>{if(!this.stage)this.mode?.fpKey?.(s>0);});
     this.input.on('key',(c)=>{if(c==='Escape'||c==='KeyP'){if(this.stage){this.paused?this.resume():this.pause();}else this.mode?.escape?.();}
-      if(/^Digit[1-9]$/.test(c)&&this.ui.ch&&!this.paused&&!this.ui.modalOpen)this.ui.pick(+c[5]-1);if(!this.ui.modalOpen&&!this.stage)this.mode?.key?.(c);});
+      if(/^Digit[1-9]$/.test(c)&&this.ui.ch&&!this.paused&&!this.ui.modalOpen)this.ui.pick(+c[5]-1,1);if(!this.ui.modalOpen&&!this.stage)this.mode?.key?.(c);});
   }
   // 화질: low | mid | high
   quality(){const o=this.save.d.opt.q,l=o==='auto'?(this.mobile?'mid':'high'):o;const T={low:{pr:1,shadow:0,snow:500,far:320,level:0},mid:{pr:1.5,shadow:1024,snow:900,far:480,level:1},high:{pr:2,shadow:2048,snow:2600,far:900,level:2}};
@@ -59,7 +59,9 @@ class App{
     const L=[];if(rest)L.push(h('p','lead2',rest));
     return this.card({where:`${m.where} · ${m.date}`,title:m.title,one,todo:m.goal||m.job,ctl:this.mobile&&m.ctlTouch||m.ctl||'화면 안내를 따르십시오',med:m,last:r&&(r.medal==='bot'?'춘식에게 위임해서 완료':`${MED[r.medal]}메달 · ${r.score.toLocaleString()}점`),extra:L,src:this.recLine(m.rec,m.rep||[],m.date)+(m.note?' · '+m.note:''),mod:this.module(id),had:r?.goals||[],hard:r&&(M=>M.hard&&M.hard+(r.hard?` (지난 실전: ${r.hard.medal==='bot'?'위임':MED[r.hard.medal]+'메달'} ${r.hard.score.toLocaleString()}점)`:'')),key:id});}
   // 근거 줄: 그날의 기록(rep)을 제목과 함께 먼저. 그날 기록이 270건에 없는 업무는 '관련 기록'이라고만 적습니다
-  recLine(rec,rep,date){const R=this.mode?.rec,n=i=>R?.[i]?`「${R[i].title}」(${i})`:i,o=rec.filter(i=>!rep.includes(i));return rep.length?`그날 기록 ${rep.map(n).join(', ')}${o.length?` · 이어진 기록 ${o.join(', ')}`:''}`:rec.length?'관련 기록 '+rec.join(', '):`근거 ${date} 작업 내역`;}
+  recLine(rec,rep,date){const R=this.mode?.rec,n=i=>R?.[i]?`「${R[i].title}」`:'',o=rec.filter(i=>!rep.includes(i));return rep.length?`그날 기록 ${rep.map(n).join(', ')}${o.length?` · 이어진 기록 ${o.map(n).join(', ')}`:''}`:rec.length?'관련 기록 '+rec.map(n).join(', '):`${date} 작업 내역`;}
+  // 기록 번호(A019 …)는 제목으로 바꿔 보여 줍니다
+  plain(t){const R=this.mode?.rec;return String(t).replace(/^근거( 기록)?:? ?/,'').replace(/A\d{3}(?:\s*[·,–]\s*A\d{3})*/g,m=>{const L=m.match(/A\d{3}/g),T=L.slice(0,3).map(i=>R?.[i]?`「${R[i].title}」`:'').filter(Boolean);return T.join(', ')+(L.length>3?` 외 ${L.length-3}건`:'');});}
   card(q){const u=this.ui;return new Promise(res=>{const o=u.modal('st br'),c=o.card,x=h('button','x','✕');x.type='button';x.setAttribute('aria-label','닫기');const end=v=>{o.close();res(v);};x.onclick=()=>end(null);
       c.append(x,h('div','where',q.where),h('h2','',q.title));if(q.one)c.append(h('p','one',q.one));
       const d=h('dl','go2');for(const[k,v]of[['할 일',q.todo],['조작',q.ctl],...(q.last?[['지난 결과',q.last]]:[])])d.append(h('dt','',k),h('dd','',v));c.append(d);
@@ -67,7 +69,7 @@ class App{
       const f=h('dl');const row=(k,v)=>{const a=h('dd');if(v instanceof Node)a.append(v);else a.textContent=v;f.append(h('dt','',k),a);};
       if(q.med?.gold){const w=h('div','med');for(const[k,n]of[['gold','금'],['silver','은'],['bronze','동']])if(q.med[k]){const e=h('span');e.append(h('b','',n+' '),q.med[k]);w.append(e);}row('메달',w);}
       q.mod.then(M=>{if(!o.isConnected)return;const G=M?.goals||q.goals;if(G?.length)row('실력 목표',goalList(G,q.had));const H2=M&&q.hard?.(M);if(H2){row('실전',h('span','hardline',H2));const b=u.buttons([['실전',()=>end('hard'),'hd']]).firstChild;B.insertBefore(b,B.lastChild);}});
-      c.append(B,fold(q.med?.gold?'이야기, 메달, 목표, 근거':'목표와 근거',...(q.extra||[]),f,h('p','src',q.src)));});}
+      c.append(B,fold('더 보기',...(q.extra||[]),f,h('p','src',q.src)));});}
   // 스테이지 모듈(목표·실전 문구를 읽으려고 설명 화면에서 미리 불러옵니다)
   async module(id,sub){try{return sub?await import(`../stages/side/${sub}.js`):await import(`../stages/${id}.js`);}catch(e){return null;}}
   async openSide(d,how){this.audio.unlock();const L=this.save.d.sides?.[d.id];how??=await this.card({where:'잔업 · '+d.job,title:d.title,todo:d.goal,ctl:this.mobile?d.ctlTouch:d.ctl,last:L&&MED[L]+(L==='bot'?'':'메달'),goals:d.goals,src:this.recLine(d.recs,d.rep||d.recs.slice(0,1)),mod:this.module('side',d.id),had:this.save.d.sideGoals[d.id]||[],key:'s:'+d.id});if(how)await this.launch('side',how==='bot',d);}
@@ -76,11 +78,11 @@ class App{
   async launch(...a){if(this.opening)return;this.opening=true;try{await this.launch1(...a);}finally{this.opening=false;}}
   async launch1(id,bot=false,side=null,hard=false){if(id==='side'&&!side){const M=await import('../stages/side/defs.js');side=M.SIDE[this.sideId||M.SIDES[0].id];}const m=side?{id:'side',title:side.title,job:side.job,date:'',where:'',rec:side.recs||[],ctl:side.ctl,ctlTouch:side.ctlTouch,touch:side.touch,music:side.music}:byId[id];let mod=null;try{mod=await import(`../stages/${id}.js`);}catch(e){console.warn(id,e);if(this.auto)throw e;this.ui.toast(`${m.title}: 아직 준비 중이거나 불러오지 못했습니다`,'bad',4);if(!this.mode?.area)return;if(this.stage)await this.exit();return;}
     const sm=side?await this.module('side',side.id):null;this.goals=(side?sm?.goals||side.goals:mod.goals)||[];this.ownAid=!!(side?sm:mod)?.assist;this.hardText=side?null:mod.hard||null;hard=!!(hard&&this.hardText);
-    this.busy=true;try{await this.ui.fade(async()=>{this.close();this.meta=m;this.side=side;this.hard=hard;this.got=new Set();this.ui.clearHud();
+    this.busy=true;try{await this.ui.fade(async()=>{this.close();this.meta=m;this.side=side;this.hard=hard;this.got=new Set();this.notes=[];this.ui.clearHud();
       const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,1,.05,900);
       const ctx=this.stageCtx={app:this,THREE,scene,camera,ui:this.ui,audio:this.audio,save:this.save,q:this.q,meta:m,side:side?.id,hard,goal:g=>this.goal(g),touch:this.input.touch,json:n=>this.json(n),renderer:this.r,get assist(){return this.app.assist;},pick:(ndc,objs)=>{const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(ndc.x,ndc.y),camera);return r.intersectObjects(objs,true);},fit:()=>this.fit(camera),finish:r=>this.finish(r),shake:0,controls:c=>this.input.setControls(c)};
       this.bot=bot;this.demo=null;this.usedDemo=0;this.back=0;this.finished=false;this.paused=false;this.stageT=0;this.stageId=id;const s=new mod.default(ctx);this.input.setControls(m.touch||{stick:true,buttons:[['a','실행']]});
-      this.ui.objective('');await s.init();this.fit(camera);this.started=false;this.stage=s;if(this.mode?.area)dispose(this.mode.scene,[scene],{soft:true});await this.warm(scene,camera);this.tools();this.audio.music(m.music||'drive');this.audio.place(side?side.where:id);s.start?.();this.started=true;if(hard)this.ui.toast('실전 · '+this.hardText,'bad',3.4);this.input.snapshot();this.draw(0);});}catch(e){console.warn(id,e);if(this.auto&&!this.mode)throw e;if(this.stageCtx&&!this.stage)dispose(this.stageCtx.scene,this.mode?.area?[this.mode.scene]:[]);this.busy=false;await this.exit();this.ui.toast(`${m.title}: 자료를 받지 못했습니다. 잠시 뒤에 다시 여십시오`,'bad',4);return;}finally{this.busy=false;}}
+      this.ui.objective('');this.ui.prompt(null);await s.init();this.fit(camera);this.started=false;this.stage=s;if(this.mode?.area)dispose(this.mode.scene,[scene],{soft:true});await this.warm(scene,camera);this.tools();this.audio.music(m.music||'drive');this.audio.place(side?side.where:id);s.start?.();this.ui.prompt(null);this.started=true;if(!this.input.touch&&!bot)this.ui.keyline(m.keys??m.ctl);if(hard)this.ui.toast('실전 · '+this.hardText,'bad',3.4);this.input.snapshot();this.draw(0);});}catch(e){console.warn(id,e);if(this.auto&&!this.mode)throw e;if(this.stageCtx&&!this.stage)dispose(this.stageCtx.scene,this.mode?.area?[this.mode.scene]:[]);this.busy=false;await this.exit();this.ui.toast(`${m.title}: 자료를 받지 못했습니다. 잠시 뒤에 다시 여십시오`,'bad',4);return;}finally{this.busy=false;}}
   // 하는 도중 이룬 목표를 바로 알립니다(끝까지 가야 저장). finish({goals})로 한꺼번에 넘겨도 됩니다.
   goal(id){const q=this.goals.find(x=>x.id===id);if(!q||this.got.has(id)||this.usedBot||this.usedDemo)return;this.got.add(id);const had=this.side?this.save.d.sideGoals[this.side.id]:this.save.d.cleared[this.stageId]?.goals;if(!had?.includes(id)){this.ui.toast('목표 · '+q.text,'good',2.2);this.audio.play('pick');}}
   get key(){return this.side?'s:'+this.side.id:this.stageId;}
@@ -111,15 +113,15 @@ class App{
   finish(res){if(this.finished)return;this.finished=true;this.audio.stopLoops();this.last=res;const id=this.stageId,m=this.meta,side=this.side,bot=this.usedBot,hard=this.hard;let first=false;this.demo=null;const demo=this.usedDemo,key=this.key,fail=this.fails[key]=res.clear?0:(this.fails[key]||0)+1;const all=new Set([...(res.goals||[]),...this.got]),got=res.clear&&!bot&&!demo?this.goals.filter(q=>all.has(q.id)).map(q=>q.id):[],had=((side?this.save.d.sideGoals[side.id]:this.save.d.cleared[id]?.goals)||[]).slice(),fresh=got.filter(q=>!had.includes(q));res.got=got;
     if(res.clear){if(bot)res.medal='bot';if(side)this.newSide=this.save.side(side.id,res,got);else first=this.save.clear(id,res,{hard,got});this.mode?.onClear?.({id,side:side?.id,res,hard,first,fresh});this.audio.play(res.medal==='gold'?'gold':'good');}else this.audio.play('bad');
     if(this.auto&&!this.showResult)return;setTimeout(async()=>{if(this.stageId!==id)return;const mem=res.clear?await this.memory(side?side.id:m.mem||id):null;const u=this.ui,o=u.modal('st res'),c=o.card,again=(b=false,H2=hard)=>{o.close();this.launch(id,b,side,H2);};
-      c.append(h('div','where',m.job+(hard?' · 실전':'')),h('h2','',res.clear?m.title:'다시 해 봅시다'));
+      /* 넓은 화면에서는 왼쪽에 그날, 오른쪽에 메달과 수치 */const two=mem&&(side?this.newSide:first),K=h('div','cols'+(two?' two':'')),KL=h('div');K.append(KL);c.append(K);KL.append(h('div','where',m.job+(hard?' · 실전':'')),h('h2','',res.clear?m.title:'다시 해 봅시다'));
       // 그날이 먼저, 메달과 수치는 그다음입니다. 이미 본 그날은 접어 둡니다
-      if(mem)c.append((side?this.newSide:first)?this.memoryCard(mem):fold(`그날 · ${mem.when||''}`,this.memoryCard(mem)));
-      const g=h('section','sc');if(res.clear){const s=h('div','stamp '+res.medal+(hard?' hd':''));s.append(h('small','',res.medal==='bot'?'춘식':hard?'실전 완료':'업무 완료'),res.medal==='bot'?'위임 완료':MED[res.medal]+'메달');g.append(s);setTimeout(()=>this.audio.play('stamp'),60);const dc=this.mode?.dayCard?.({id,side:side?.id,res});if(dc)g.append(dc);}
+      if(mem)KL.append(two?this.memoryCard(mem):fold(`그날 · ${mem.when||''}`,this.memoryCard(mem)));
+      const g=h('section','sc');if(res.clear){const s=h('div','stamp '+res.medal+(hard?' hd':''));s.append(h('small','',res.medal==='bot'?'춘식':hard?'실전 완료':'업무 완료'),res.medal==='bot'?'위임 완료':MED[res.medal]+'메달');g.append(s);setTimeout(()=>this.audio.play('stamp'),60);/* 왼쪽 '그날'과 같은 말을 두 번 하지 않습니다 */const dc=two?null:this.mode?.dayCard?.({id,side:side?.id,res});if(dc)g.append(dc);}
       if(res.why)g.append(h('p','lead',res.why));if(!res.clear){const t=hintOf(side?side.id:id,u.ob?.textContent||'');if(t)g.append(h('p','quote',t));}
       const t=h('table');for(const[a,b]of res.stats||[]){const r=h('tr');r.append(h('td','',a),h('td','',String(b)));t.append(r);}g.append(t);if(res.line)g.append(h('p','quote',res.line));
       if(this.goals.length&&(res.clear||had.length))g.append(goalList(this.goals,[...had,...got],fresh));if(demo&&!bot&&res.clear)g.append(h('p','src','시범을 본 판이라 목표는 세지 않았습니다. 메달은 그대로입니다.'));
-      c.append(g);for(const x of this.mode?.extra?.({id,side:side?.id,res,hard,first,fresh})||[])c.append(x);
-      if(this.save.bad)c.append(h('p','src hardline','저장이 막힌 창입니다. 닫으면 진행이 사라집니다.'));if(res.src)c.append(fold('근거',h('p','src',res.src)));
+      K.append(g);for(const x of this.mode?.extra?.({id,side:side?.id,res,hard,first,fresh,two})||[])c.append(x);
+      if(this.save.bad)c.append(h('p','src hardline','저장이 막힌 창입니다. 닫으면 진행이 사라집니다.'));if(res.src||this.notes?.length){const N=h('ul','real');for(const[k,t]of this.notes||[]){const l=h('li');if(k!=='기록')l.append(h('em','',k));l.append(t);N.append(l);}c.append(fold('실제로는',...(N.childElementCount?[N]:[]),...(res.src?[h('p','src',this.plain(res.src))]:[])));}
       const aid=!this.save.d.opt.aid;c.append(u.buttons(res.clear?[['돌아가기',()=>{o.close();this.exit(first?id:null);},'go'],['다시 하기',()=>again(),'ln'],...(this.hardText&&!hard?[['실전',()=>again(false,true),'hd']]:[])]
         // 두 번 막히면 도움이 앞으로 나옵니다
         :fail>=2&&aid?[['조작 보조를 켜고 다시',()=>{this.save.d.opt.aid=true;this.save.put();again();},'go'],['그냥 다시',()=>again(),'ln'],['춘식에게 맡기기',()=>again(true),'ln'],['나가기',()=>{o.close();this.exit();},'tx']]
@@ -129,7 +131,7 @@ class App{
   memoryCard(m){const e=h('div','memo'),t=h('div','mt'),film=P=>{const f=h('div','film');for(const p of P){const g=h('figure'),i=new Image();i.src='data/pics/'+p.f;i.alt=p.t||'';i.loading='lazy';g.append(i,h('figcaption','',p.t||''));f.append(g);}return f;},list=L=>{const u=h('ul');for(const s of L)u.append(h('li','',s));return u;},say=w=>h('p','said',`“${w}”`);
     t.append(h('b','','그날'),h('span','',[m.when,m.place].filter(Boolean).join(' · ')));e.append(t);const P=m.pics||[],S=m.scene||[],Q=m.words||[],K=P.length?innerHeight<700?0:1:innerHeight<700?1:2;
     if(P.length)e.append(film(P));if(K)e.append(list(S.slice(0,K)));/* 사진이 있고 화면이 낮으면 말은 접어 둡니다: 도장과 기록 칸이 첫 화면에 들어오게 */const q0=P.length&&innerHeight<900?0:1;if(q0&&Q.length)e.append(say(Q[0]));
-    const R=[];if(S.length>K)R.push(list(S.slice(K)));for(const w of Q.slice(q0))R.push(say(w));if(m.numbers?.length){const n=h('div','nums');for(const[a,b,k]of m.numbers){const q=h('span');q.append(h('small','',`${a} · ${k}`),h('b','',b));n.append(q);}R.push(n);}if(Q.length)R.push(h('p','src','따옴표 안은 그때 직접 쓰신 말입니다.'));if(R.length)e.append(fold('더 읽기',...R));return e;}
+    const R=[];if(S.length>K)R.push(list(S.slice(K)));for(const w of Q.slice(q0))R.push(say(w));if(m.numbers?.length){const n=h('div','nums');for(const[a,b,k]of m.numbers){const q=h('span');q.append(h('small','',k==='기록'?a:`${a} · ${k}`),h('b','',b));n.append(q);}R.push(n);}if(Q.length)R.push(h('p','src','따옴표 안은 그때 실제로 쓴 말입니다.'));if(R.length)e.append(fold('더 읽기',...R));return e;}
   close(){const s=this.stage;this.stage=null;this.started=false;this.demo=null;this.speed=1;this.usedBot=false;this.bot=false;this.audio.stopLoops();if(s){try{s.dispose?.();}catch(e){console.error(e);}dispose(this.stageCtx.scene,this.mode?.area?[this.mode.scene]:[]);}this.stageCtx=null;this.ui.closeAll();}
   async exit(cleared=null){await this.ui.fade(async()=>{this.close();this.stageId=null;this.audio.place(null);this.ui.clearHud();await this.mode?.enter?.(cleared);});}
 }
