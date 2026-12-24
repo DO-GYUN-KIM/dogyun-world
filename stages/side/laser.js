@@ -1,0 +1,34 @@
+// 레이저 가공: 판이 흘러오는 동안 헤드를 좌우로 움직여 점선을 자릅니다. 마지막에 실제로 자른 모양이 나옵니다.
+import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,lerp,batch,glow,Beam,Steam,grade,TAU} from './lib.js';
+// 고양이 옆모습이 이어지는 선 [s, x]
+const K=[[0,-.9],[1.2,-.9],[2,-.75],[2.5,.1],[3,.55],[3.35,.45],[3.6,1.05],[3.95,.62],[4.45,.62],[4.8,1.05],[5.05,.4],[5.6,-.1],[6.4,-.35],[7.4,-.3],[8.1,-.9],[9,-1.25],[9.8,-1.2],[10.3,-.3],[10.75,.2],[11.1,.12],[11.35,.72],[11.7,.3],[12.2,.3],[12.55,.72],[12.8,.05],[13.4,-.4],[14.4,-.75],[15.4,-.8]];
+const L=15.4,V=.86,F=s=>{s=clamp(s,0,L);let i=1;while(K[i][0]<s&&i<K.length-1)i++;const a=K[i-1],b=K[i],t=clamp((s-a[0])/(b[0]-a[0]));return lerp(a[1],b[1],t);};
+export default class extends Micro{
+  async build(){this.limit=20.5;this.bg('#0d1f22','#23383a');this.light({sun:'#bfe6e0',i:.95,at:[-4,10,4],sky:'#6fb0b0',ground:'#2a2420',amb:.8,r:7});
+    this.g.add(this.mk(b=>{b.box(0,-1.9,0,16,.2,14,'#2c3b3d');for(let i=0;i<9;i++)b.box(-7+i*1.8,-1.79,0,.04,.01,14,'#3a4d50');
+      b.rbox(0,-1,0,6.6,1.7,7.2,.15,'#d9e0dc');b.rbox(0,-1.1,3.62,5.4,1,.1,.04,'#24404f');b.box(0,-.13,0,5.4,.06,6.6,'#1b2426');for(let i=0;i<22;i++)b.box(0,-.08,-3.2+i*.3,5.2,.05,.05,'#5b676a');
+      for(const s of[-1,1]){b.rbox(s*3,.0,0,.6,.42,7.2,.08,'#eef2ee');b.box(s*2.78,.24,0,.1,.1,6.9,'#9fb0b0');}b.rbox(0,.0,-3.4,6.6,.42,.5,.08,'#eef2ee');b.rbox(0,1.35,-3.75,6.4,2.5,.12,.05,'#c9572e',{rx:-.12});b.box(0,1.4,-3.66,5.6,1.9,.05,'#5a2412',{rx:-.12});
+      b.rbox(3.02,.27,2.4,.44,.12,1.4,.03,'#24404f');for(const[z,c]of[[2,'#3fae6a'],[2.4,'#f4c430'],[2.8,'#d8402f']])b.cyl(3.02,.36,z,.11,.11,.09,c,{seg:12});
+      // 연기 흡입기
+      b.rbox(-5,-1.05,-.6,1.3,1.5,1.3,.1,'#2f8f86');b.cyl(-5,-.2,-.6,.3,.42,.25,'#24404f');b.tube([[-5,-.1,-.6],[-5,1.3,-.6],[-4.1,2,-.9],[-2.9,1.55,-1],[-2.5,1.1,-.9]],.16,'#8aa0a2',{seg:36,rs:9});b.cyl(-2.42,.95,-.88,.18,.4,.35,'#24404f',{rz:-.5});for(let i=0;i<4;i++)b.box(-5,-1.4+i*.2,.06,.9,.06,.04,'#1d5d58');
+      // 공구벽과 자투리
+      b.box(0,1.6,-6,16,7,.2,'#1a2d30');for(let i=0;i<7;i++)b.rbox(-5.6+i*1.8,2.9+(i%2)*.6,-5.8,.18,1+(i%3)*.3,.1,.03,['#d98a4a','#c9d2d2','#e2571f'][i%3],{rz:(i%3-1)*.2});b.rbox(5,-1.3,.6,1.4,1,1.4,.06,'#a9794d');for(let i=0;i<6;i++)b.box(5+(i%3-1)*.35,-.7+i*.05,.6+(i%2)*.3,.6,.9,.05,'#e0b27a',{rz:i*.5,ry:i});}));
+    // 판
+    this.sh=new THREE.Group();this.g.add(this.sh);const wood='#e6bd84';this.pl=this.mk(b=>{b.box(0,0,-L/2,4.6,.12,L+1.2,wood);for(let i=0;i<34;i++)b.box(-2.2+(i*.618%1)*4.4,.062,-((i*.377)%1)*L,.018,.004,1.6,'#d1a267');});this.sh.add(this.pl);this.sh.add(this.mk(b=>{for(let s=.1;s<L;s+=.22){const a=F(s),c=F(s+.13);b.rod([a,.07,-s],[c,.07,-s-.13],.028,'#1b2f33',4);}}, {type:'basic',cast:false}));
+    this.ct=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.02,1),new THREE.MeshBasicMaterial({color:'#3a1408'}),900);this.ct.count=0;this.ct.frustumCulled=false;this.sh.add(this.ct);this.o3=new THREE.Object3D();
+    // 헤드와 다리
+    this.g.add(this.mk(b=>{b.rbox(0,.85,-.32,6.1,.26,.26,.05,'#aebcbd');b.box(0,.99,-.32,5.8,.03,.08,'#4a5a5c');for(const s of[-1,1])b.rbox(s*2.85,.55,-.32,.3,.7,.5,.06,'#24404f');}));this.hd=this.mk(b=>{b.rbox(0,.95,-.12,.62,.62,.34,.06,'#e2571f');b.cyl(0,.62,0,.13,.17,.5,'#c9d2d2');b.cyl(0,.38,0,.05,.1,.14,'#8a9698');b.rbox(0,1.02,.08,.3,.2,.04,.01,'#24404f');});this.g.add(this.hd);
+    this.bm=new Beam(this.g,'#ff5a2a',.028,1);this.gl=glow('#ff7a2a',1.5,.95);this.gw=glow('#fff3cf',.42,1);this.g.add(this.gl,this.gw);this.pt=new THREE.PointLight('#ff7a30',9,4.5,1.5);this.g.add(this.pt);
+    this.st=new Steam(this.g,8,{color:'#c9d6d4',w:.1,d:.1,rise:.7,size:.7,op:.3,life:1.3});this.s=0;this.x=K[0][1];this.vx=0;this.ok=0;this.n=0;this.cut=[];this.c0=0;
+    this.view({at:[0,.15,-1.1],dir:[0,1.05,1],w:7.4,h:6.4,p:{w:6.2,h:8,at:[0,0,-1.3]}},true);}
+  idle(){this.c.ui.stat('n','점선 위',this.n?Math.round(100*this.ok/this.n):100,{unit:'%',tone:this.n&&this.ok/this.n<.5?'bad':'good'});}
+  play(dt,i){this.idle();const ix=i.x*Math.abs(i.x);this.vx=damp(this.vx,ix*2.2,16,dt);this.ac=Math.abs(i.x)>.2?.6:(this.ac||0)-dt;const er=this.ac>0?F(this.s)-this.x:9;this.x=clamp(this.x+this.vx*dt+(Math.abs(er)<.75?er*(Math.abs(i.x)<.4?4:2.2)*dt:0),-2.1,2.1);const fast=this.s>L*.52;if(fast)this.twist('판이 빨라집니다');this.s=Math.min(L,this.s+V*(fast?1.22:1)*dt);const e=Math.abs(this.x-F(this.s));this.n++;const g=e<.29;if(g)this.ok++;if(!g&&this.g0)this.c.audio.play('tick');this.g0=g;
+    const c=this.cut,l=c.at(-1);if(!l||this.s-l[1]>.05||Math.abs(this.x-l[0])>.05){if(l&&this.ct.count<900){const dx=this.x-l[0],ds=this.s-l[1],len=Math.hypot(dx,ds);this.o3.position.set((this.x+l[0])/2,.07,-(this.s+l[1])/2);this.o3.rotation.set(0,Math.atan2(dx,-ds),0);this.o3.scale.set(.055,1,len+.03);this.o3.updateMatrix();this.ct.setMatrixAt(this.ct.count++,this.o3.matrix);this.ct.instanceMatrix.needsUpdate=true;}c.push([this.x,this.s]);}
+    if(this.s>=L){const r=this.ok/this.n,st=[['점선 위에 있던 시간',Math.round(r*100)+'%']];if(r<.27)this.lose('고양이가 아니라 산이 됐습니다. 불꽃을 점선 위에 두십시오.',st);else{this.part();this.win(grade(r,.86,.55),st);this.over.t=1.9;}}}
+  G(){return this.ok/this.n>=.92;}
+  part(){const c=this.cut,mk=(poly,col)=>this.mk(b=>b.prism(poly,-.06,.06,col,{top:col}));const A=[[-2.3,.6],...c.map(p=>[p[0],-p[1]]),[-2.3,-L-.6]],B=[[2.3,.6],...c.map(p=>[p[0],-p[1]]),[2.3,-L-.6]];A.splice(1,0,[c[0][0],.6]);A.splice(-1,0,[c.at(-1)[0],-L-.6]);B.splice(1,0,[c[0][0],.6]);B.splice(-1,0,[c.at(-1)[0],-L-.6]);const a=mk(A,'#e6bd84'),b=mk(B,'#e0b27a');this.sh.clear();this.sh.add(a,b);const face=this.mk(q=>{for(const s of[4.2,11.95]){for(const k of[-1,1])q.sph(.3-(s>9?.3:0),.09,-s+k*.17,.045,'#1b1f22',{seg:7});q.sph(.14-(s>9?.3:0),.09,-s,.035,'#d8402f',{seg:6});}});a.add(face);
+    const p=this.sh,z0=p.position.z;this.anim(.8,x=>{p.position.set(lerp(0,3.4,x),lerp(0,1.9,x),lerp(z0,-.2,x));p.rotation.y=Math.PI/2*x;p.scale.setScalar(lerp(1,.44,x));this.hemi.intensity=.8+1.6*x;this.sun.intensity=.95+1.2*x;});this.anim(.6,x=>{b.position.x=x*4.2;b.position.y=-x*2.5;b.rotation.z=-x*.6;},undefined,null,.75);this.sparks.burst(V3(0,1.6,.5),'#ffcf6a',30,{v:4});this.done=1;}
+  auto(){const e=F(this.s+.1)-this.x+Math.sin(this.t*2.7)*.05;const q=clamp(e*7,-1,1);return{x:Math.sign(q)*Math.sqrt(Math.abs(q))};}
+  vis(dt,T){if(!this.done)this.sh.position.z=this.s;this.hd.position.x=this.x;const on=!this.over;this.gl.visible=this.gw.visible=this.pt.visible=on;if(on){this.bm.set(V3(this.x,.4,0),V3(this.x,.06,0));const f=.85+.3*Math.sin(T*57);this.gl.position.set(this.x,.12,.02);this.gl.scale.setScalar(1.4*f);this.gw.position.set(this.x,.12,.03);this.pt.position.set(this.x,.5,.2);if(this.t>0&&(this.fc=(this.fc||0)+1)%3===0)this.sparks.burst(V3(this.x,.1,0),'#ffb347',1,{v:1.9,size:.045,g:5,life:.45});}else this.bm.hide();
+    this.st.o.set(this.x-.25,.25,-.2);this.st.update(dt);this.c.audio.loop('laser',{m:57+Math.abs(this.vx)*2,v:on&&this.t>0?.035:0,cut:1500});}
+}

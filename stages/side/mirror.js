@@ -1,0 +1,41 @@
+// 광학 정렬: 거울 세 장으로 빛을 표적까지. 반사는 입사각=반사각으로 정확히 계산합니다.
+import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,batch,glow,pool,Beam,hit,wrap,TAU,D2R} from './lib.js';
+const ML=.62,R0=.34;
+export default class extends Micro{
+  async build(){this.limit=32;this.bg('#0a0f20','#1b2a55',(g,W,H)=>{g.strokeStyle='#ffffff08';for(let i=0;i<20;i++){g.beginPath();g.moveTo(0,i*H/20);g.lineTo(W,i*H/20);g.stroke();}});this.light({sun:'#9fb8ff',i:1.5,at:[-5,10,3],sky:'#8aa0ea',ground:'#1a2342',amb:1.5,r:7});const R=this.R,j=()=>R.range(-.35,.35);
+    const m=R()<.5?-1:1;this.S=[-3.5*m,2.5];this.P=[[2.7*m,2.5],[(-2.5+j())*m,.55+j()],[(2.5+j())*m,-1.15+j()]];this.D=[(-2.6+j())*m,-3+j()*.4];this.dir0=[m,0];
+    // 정답 각도(거울 면의 방향)
+    const pts=[this.S,...this.P,this.D];this.sol=this.P.map((p,k)=>{const a=pts[k],b=pts[k+2],u=n(p[0]-a[0],p[1]-a[1]),v=n(b[0]-p[0],b[1]-p[1]);const nx=v[0]-u[0],nz=v[1]-u[1];return Math.atan2(nx,nz);});function n(x,y){const l=Math.hypot(x,y);return[x/l,y/l];}
+    this.ang=this.sol.map((s,k)=>s+(R()<.5?-1:1)*R.range(16,30)*D2R);
+    this.g.add(this.mk(b=>{b.rbox(0,-.2,-.2,9.4,.4,8.2,.08,'#3a4260');b.rbox(0,.0,-.2,9.1,.05,7.9,.02,'#59658a');for(const x of[-4,4])for(const z of[-3.6,3.2])b.rbox(x,-1.4,z,.5,2,.5,.05,'#1b2030');b.box(0,-2.4,0,18,.1,16,'#141a2b');
+      // 레이저 통
+      const s=-m;b.rbox(this.S[0]+s*.5,.55,2.5,1.5,.5,.52,.08,'#d8dee8');b.cyl(this.S[0]+s*-.3,.55,2.5,.1,.14,.2,'#3a4260',{rz:Math.PI/2});for(const k of[-.4,.4])b.rbox(this.S[0]+s*.5+k,.15,2.5,.16,.32,.5,.03,'#1b2030');b.box(this.S[0]+s*.5,.81,2.5,.8,.02,.16,'#3fae6a');
+      // 나사와 렌즈, 커피
+      for(let i=0;i<10;i++)b.cyl(R.range(-4,4),.05,3.35,.06,.06,.07,'#aab4c8',{seg:6});b.cyl(3.7*m,.28,1.1,.24,.2,.5,'#e2571f',{seg:16});b.cyl(3.7*m,.52,1.1,.2,.2,.02,'#2a1610');b.tor(3.7*m+.26,.28,1.1,.13,.035,'#e2571f');}));
+    const hs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.05,.01,8),new THREE.MeshBasicMaterial({color:'#161b29'}),17*15);const o=new THREE.Object3D();let c=0;for(let x=0;x<17;x++)for(let z=0;z<15;z++){o.position.set(-4+x*.5,.028,-3.7+z*.5);o.updateMatrix();hs.setMatrixAt(c++,o.matrix);}this.g.add(hs);
+    this.mr=this.P.map((p,k)=>{const g=new THREE.Group();g.add(this.mk(b=>{b.cyl(0,.12,0,.3,.36,.2,'#1b2030',{seg:16});b.cyl(0,.3,0,.07,.07,.3,'#8a94aa');}));const t=new THREE.Group();t.add(this.mk(b=>{b.rbox(0,.58,-.05,ML*2+.1,.66,.08,.03,['#e2571f','#f4c430','#49a9a6'][k]);b.cyl(ML*.6,.95,-.06,.05,.05,.12,'#d8dee8',{seg:8});b.cyl(-ML*.6,.95,-.06,.05,.05,.12,'#d8dee8',{seg:8});},{}));const f=new THREE.Mesh(new THREE.BoxGeometry(ML*2,.56,.03),new THREE.MeshStandardMaterial({color:'#dfeaff',roughness:.08,metalness:.9,emissive:'#5a78c8',emissiveIntensity:.45}));f.position.set(0,.58,.0);t.add(f);g.add(t);g.t=t;g.position.set(p[0],0,p[1]);hit(g,1.5,1.4,1.5,0,.5,0);this.g.add(g);return g;});
+    this.sel=0;this.rg=new THREE.Mesh(new THREE.TorusGeometry(.78,.045,8,40).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffe27a'}));this.g.add(this.rg);this.ar=new THREE.Group();const am=this.mk(b=>{for(const s of[-1,1])b.cyl(s*1.05,0,0,.0001,.16,.26,'#ffe27a',{rz:-s*Math.PI/2,seg:3});},{type:'basic',cast:false});this.ar.add(am);this.g.add(this.ar);
+    // 표적: 미러볼
+    this.tg=new THREE.Group();this.tg.add(this.mk(b=>{b.cyl(0,.1,0,.3,.36,.18,'#1b2030',{seg:16});b.cyl(0,.25,0,.05,.05,.3,'#8a94aa');}));this.ball=new THREE.Mesh(new THREE.IcosahedronGeometry(R0,2),new THREE.MeshStandardMaterial({color:'#cfd8ea',flatShading:true,roughness:.12,metalness:.85,emissive:'#22305a',emissiveIntensity:.6}));this.ball.position.y=.6;this.tg.add(this.ball);this.tg.position.set(this.D[0],0,this.D[1]);this.g.add(this.tg);this.halo=this.add(glow('#5a78ff',1.6,.3),this.D[0],.6,this.D[1]);
+    this.bm=[...Array(5)].map(()=>[new Beam(this.g,'#35ff8a',.032,1),new Beam(this.g,'#35ff8a',.11,.22)]);this.hp=[...Array(5)].map(()=>{const s=glow('#7dffb5',.8,.9);this.g.add(s);return s;});
+    const DC=['#ff5a7a','#ffd23f','#5ad1ff','#a07aff','#6aff9a'];this.disco=[...Array(26)].map((_,i)=>{const p=pool(DC[i%5],.5,0);p.position.set(0,.045,0);this.g.add(p);return{p,a:i*2.4,r:1+(i*.618%1)*4.6};});
+    this.hold=0;this.adv=0;this.rot=0;this.trace();this.view({at:[0,.2,-.25],dir:[0,1.5,1],w:9.2,h:8.2,p:{w:9.4,h:8.6,dir:[0,1.9,1]}},true);}
+  // 광선 추적
+  trace(){let x=this.S[0],z=this.S[1],dx=this.dir0[0],dz=this.dir0[1],last=-1;const seg=[];this.hitT=false;this.reach=0;for(let b=0;b<5;b++){let best=20,k=-1;for(let i=0;i<3;i++){if(i===last)continue;const a=this.ang[i],nx=Math.sin(a),nz=Math.cos(a),dn=dx*nx+dz*nz;if(Math.abs(dn)<1e-5)continue;const t=((this.P[i][0]-x)*nx+(this.P[i][1]-z)*nz)/dn;if(t<.02||t>=best)continue;const px=x+dx*t-this.P[i][0],pz=z+dz*t-this.P[i][1];if(Math.abs(px*nz-pz*nx)<=ML){best=t;k=i;}}
+      const ox=this.D[0]-x,oz=this.D[1]-z,tt=ox*dx+oz*dz,q=Math.abs(ox*dz-oz*dx);if(tt>0&&q<R0&&tt-R0<best){best=tt-Math.sqrt(R0*R0-q*q);k=9;}
+      if(k<0){best=Math.min(best,edge(x,z,dx,dz));}const nx=x+dx*best,nz=z+dz*best;seg.push([x,z,nx,nz,k]);if(k===9){this.hitT=true;break;}if(k<0)break;this.reach=Math.max(this.reach,k+1);const a=this.ang[k],ux=Math.sin(a),uz=Math.cos(a),dn=dx*ux+dz*uz;if(dn>0)break;dx-=2*dn*ux;dz-=2*dn*uz;x=nx;z=nz;last=k;}this.seg=seg;}
+  idle(){this.c.ui.stat('n','거울',`${this.sel+1}/3`);}
+  play(dt,i){this.idle();const k=this.tap(i,this.mr);if(k>=0){this.sel=k;this.c.audio.play('tick');}if(i.pa){this.sel=(this.sel+1)%3;this.c.audio.play('tick');}
+    if(this.sel===2){this.twist('표적이 천천히 움직입니다');this.dm=(this.dm||0)+dt;this.D0??=[...this.D];this.D[0]=this.D0[0]+Math.sin(this.dm*.9)*.42;}
+    const h=Math.abs(i.x)>.1;this.rot=h?Math.min(1,this.rot+dt*1.5):0;if(h){this.ang[this.sel]-=i.x*Math.min(this.near?11:99,7+40*this.rot*this.rot)*D2R*dt;this.moved=this.t;}this.trace();
+    // 다음 거울 가운데 근처에 닿으면 자동으로 넘어감
+    const s=this.seg[this.sel+1],nx=this.P[this.sel+1]||this.D;this.near=!!s&&this.sel<=this.reach-1&&dseg(nx,s)<.6;if(this.sel<2&&s&&s[4]===this.sel+1&&Math.hypot(s[2]-nx[0],s[3]-nx[1])<.34){this.adv+=dt;if(this.adv>.32){this.sel++;this.adv=0;this.rot=0;this.c.audio.play('beep',{m:70+this.sel*5});this.note(`${this.sel}번 거울 맞음`);}}else this.adv=0;
+    if(this.hitT){this.hold+=dt;if(!this.hh)this.c.audio.play('pick');this.hh=1;if(this.hold>.35){this.win(this.t<12?'gold':this.t<19?'silver':'bronze',[['거울','3장']]);this.over.t=1.8;this.sparks.burst(V3(this.D[0],.8,this.D[1]),'#ffe27a',26,{v:4});}}else{this.hold=0;this.hh=0;}}
+  auto(){const k=this.sel,g=this.seg[k];if(!g||g[4]!==k)return{pa:1};const n=this.P[k+1]||this.D,U=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l];},u=U(g[2]-g[0],g[3]-g[1]),v=U(n[0]-g[2],n[1]-g[3]),e=wrap(Math.atan2(v[0]-u[0],v[1]-u[1])-this.ang[k]);return Math.abs(e)<.006?{}:{x:clamp(-e*9,-1,1)};}
+  G(){return this.t<10;}
+  vis(dt,T){this.tg.position.x=this.D[0];this.halo.position.x=this.D[0];this.mr.forEach((m,k)=>{m.t.rotation.y=this.ang[k];});const p=this.mr[this.sel].position;this.rg.position.set(damp(this.rg.position.x,p.x,14,dt),.07,damp(this.rg.position.z,p.z,14,dt));this.ar.position.set(p.x,.1,p.z);this.ar.children[0].position.y=0;this.ar.scale.setScalar(1+.06*Math.sin(T*7));this.rg.visible=this.ar.visible=!this.over;
+    for(let i=0;i<5;i++){const s=this.seg[i],[a,b]=this.bm[i];if(!s){a.hide();b.hide();this.hp[i].visible=false;continue;}const A=V3(s[0],.58,s[1]),B=V3(s[2],.58,s[3]);a.set(A,B);b.set(A,B);b.m.material.opacity=.18+.05*Math.sin(T*23);this.hp[i].visible=true;this.hp[i].position.copy(B);}
+    const on=this.hitT;this.ball.rotation.y+=dt*(on?3:.4);this.ball.material.emissive.set(on?'#8affc0':'#22305a');this.halo.material.color.set(on?'#8affc0':'#5a78ff');this.halo.scale.setScalar(on?4:1.6);for(const d of this.disco){d.p.material.opacity=damp(d.p.material.opacity,on?.95:0,7,dt);const a=d.a+T*.9;d.p.position.set(this.D[0]+Math.cos(a)*d.r*1.3,.05,this.D[1]+1.6+Math.sin(a)*d.r);d.p.visible=Math.abs(d.p.position.x)<4.5&&Math.abs(d.p.position.z+.2)<3.8;}}
+}
+const edge=(x,z,dx,dz)=>{let t=20;if(dx>0)t=Math.min(t,(5.4-x)/dx);if(dx<0)t=Math.min(t,(-5.4-x)/dx);if(dz>0)t=Math.min(t,(4.4-z)/dz);if(dz<0)t=Math.min(t,(-4.8-z)/dz);return Math.max(0,t);};
+const dseg=(p,s)=>{const ex=s[2]-s[0],ez=s[3]-s[1],l=Math.hypot(ex,ez)||1;return Math.abs((p[0]-s[0])*ez-(p[1]-s[1])*ex)/l;};
