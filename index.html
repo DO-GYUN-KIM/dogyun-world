@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="김도균 월드"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css"><link rel="stylesheet" href="css/cards.css"><link rel="stylesheet" href="css/hud.css"><link rel="stylesheet" href="css/menus.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <!-- 첫 화면에 꼭 필요한 것을 한꺼번에 받아 둡니다. 여기 없어도 돌아가며, 조금 늦을 뿐입니다 -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
@@ -46,10 +46,10 @@
 <div id="layer"></div>
 <div id="fade"></div>
 <section id="boot">
-  <div class="card tc">
+  <div class="tc">
     <h1>김도균<br>월드 <b>2026</b></h1>
-    <table><tr><th>날짜</th><td>2026-12-23 (수)</td></tr><tr><th>소속</th><td>경북대 첨단기술융합대학</td></tr><tr><th>출근</th><td>09:00</td></tr><tr><th>퇴근</th><td class="blank">아직</td></tr></table>
-    <div class="ld"><i id="bar"></i></div><p id="msg">테크노빌딩 불 켜는 중</p>
+    <table><tr><th>날짜</th><td>2026-12-23 (수)</td></tr><tr><th>소속</th><td>경북대 첨단기술융합대학</td></tr><tr><th>출근</th><td>09:00</td></tr><tr class="out"><th>퇴근</th><td class="blank">아직</td></tr></table>
+    <div class="bt"><div class="ld"><i id="bar"></i></div><p id="msg">테크노빌딩 불 켜는 중</p></div>
   </div>
 </section>
 <script>/* 게임이 시작도 못 하는 기기에서 멈춘 화면 대신 까닭을 보여 줍니다 */

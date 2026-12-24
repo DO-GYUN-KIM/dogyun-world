@@ -2,7 +2,7 @@
 import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,batch,guy,grade,inOut,TAU} from './lib.js';
 const LX=1.75,SP=1.12;
 export default class extends Micro{
-  async build(){this.limit=20;this.bg('#f7c9c1','#8fd0cf',(g,W,H)=>{g.fillStyle='#ffffff55';for(let i=0;i<7;i++){const x=(i*.37%1)*W,y=(.06+i*.13%1)*H,r=Math.min(W,H)*.09;for(const[a,b,c]of[[0,0,1],[.9,.15,.7],[-.9,.2,.65]]){g.beginPath();g.arc(x+a*r,y+b*r,r*c,0,TAU);g.fill();}}});
+  async build(){this.limit=20;this.rough=.75;this.bg('#f7c9c1','#8fd0cf',(g,W,H)=>{g.fillStyle='#ffffff55';for(let i=0;i<7;i++){const x=(i*.37%1)*W,y=(.06+i*.13%1)*H,r=Math.min(W,H)*.09;for(const[a,b,c]of[[0,0,1],[.9,.15,.7],[-.9,.2,.65]]){g.beginPath();g.arc(x+a*r,y+b*r,r*c,0,TAU);g.fill();}}});
     this.light({sun:'#fff0d6',i:2.4,at:[-6,12,5],sky:'#fff4ee',ground:'#6fa79a',amb:1.25,r:9});const R=this.R;
     const G='#8cc978',G2='#79b768',W='#58b9c9',ST='#e9dcc4';const m=this.mk(b=>{
       // 땅: 물길을 뺀 네 덩어리

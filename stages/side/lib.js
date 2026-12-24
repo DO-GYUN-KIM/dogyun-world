@@ -1,5 +1,6 @@
 // 잔업(12~25초 소형 게임) 공용 바탕. 규칙은 step, 그림은 frame. 각 잔업은 Micro를 상속해 build/play/auto만 씁니다.
 import {tidy} from '../lib_hud.js';
+import {tone} from '../../core/cards.js';
 import {THREE,PAL,batch,mat,vmat,label,canvas,texture,glow,pool,Sparks,clamp,lerp,damp,rng,FONT,TAU} from '../../core/kit.js';
 export * from '../../core/kit.js';
 export const ease=x=>1-(1-clamp(x))**3,inOut=x=>{x=clamp(x);return x*x*(3-2*x);},back=x=>{x=clamp(x)-1;return 1+2.7*x*x*x+1.7*x*x;},bounce=x=>{x=clamp(x);return x<.6?(x/.6)**2:1-.25*Math.sin((x-.6)/.4*Math.PI)*(1-x)*2;};
@@ -22,8 +23,10 @@ export class Micro{
   bot(dt){return this.T<TITLE+.05||this.over?{}:this.auto(dt)||{};}
   get tall(){return this.c.app.h>this.c.app.w;}
   // 끝내기
-  win(medal,stats=[],line){if(this.over)return;const s={gold:1000,silver:700,bronze:400}[medal]+Math.round(300*Math.max(0,1-this.t/this.limit));this.c.audio.play('good');this.over={t:END,r:{clear:true,medal,score:s,stats:[...stats,['걸린 시간',this.t.toFixed(1)+'초']],line:line||this.d.line,goals:this.G?.()?['g']:[],src:this.c.app.recLine(this.d.recs,this.d.rep||this.d.recs.slice(0,1))}};}
+  win(medal,stats=[],line){if(this.over)return;const s={gold:1000,silver:700,bronze:400}[medal]+Math.round(300*Math.max(0,1-this.t/this.limit));this.c.audio.play('good');this.close();this.over={t:END,r:{clear:true,medal,score:s,stats:[...stats,['걸린 시간',this.t.toFixed(1)+'초']],line:line||this.d.line,goals:this.G?.()?['g']:[],src:this.c.app.recLine(this.d.recs,this.d.rep||this.d.recs.slice(0,1))}};}
   lose(why,stats=[]){if(this.over)return;this.c.audio.play('bad');this.shake=.7;this.over={t:.8,r:{clear:false,why,stats,score:0}};}
+  // 해낸 순간: 결과물로 다가가고 그 업무 색 조각이 한 번 튑니다. endAt={at,dir,w,h}(또는 그것을 돌려주는 함수)가 없으면 하던 자리에서 조금만 다가갑니다. 화면 흔들림을 끈 사람에게는 카메라가 움직이지 않습니다
+  close(){const f=typeof this.endAt==='function'?this.endAt():this.endAt,a=f?.at||this.V?.at;if(a)this.sparks.burst(V3(a[0],a[1]+.3,a[2]),tone(this.d.id)[0],22,{v:3.2});if(!this.c.app.shk)return;if(f){this.V={top:112,bot:null,k:3.6,...f};this.FV=this.V;}else this.zm=.92;}
   // 시간 기반 움직임. dur초 동안 f(0→1)
   anim(d,f,e=ease,cb=null,delay=0){this._an.push({t:-delay,d,f,e,cb});}
   pop(o,k=.35,d=.35){const s=o.userData.s0??=o.scale.clone();this.anim(d,x=>o.scale.copy(s).multiplyScalar(1+k*Math.sin(x*Math.PI)),x=>x);}
@@ -37,11 +40,11 @@ export class Micro{
   // 좌우 단추(b=왼쪽, a=오른쪽)와 A/D 키를 하나로. 0 왼쪽, 1 오른쪽, -1 없음
   lr(i){const h=Math.abs(i.x)>.5,e=h&&!this._lr;this._lr=h;return i.pb||e&&i.x<0?0:i.pa||e&&i.x>0?1:-1;}
   // ── 카메라: 중심 at, 방향 dir에서 w×h 넓이가 UI를 피해 들어오게 맞춥니다. p: 세로 화면 덮어쓰기
-  view(o,snap=false){this.V={at:[0,1,0],dir:[0,.8,1],w:8,h:6,top:112,bot:null,...o};if(snap)this._cs=null;}
+  view(o,snap=false){if(this.FV)return;this.V={at:[0,1,0],dir:[0,.8,1],w:8,h:6,top:112,bot:null,...o};if(snap)this._cs=null;}
   rig(dt,snap){const {camera:cam,app,ui}=this.c,W=app.w,H=app.h,tall=H>W;if(!this.V)this.view({});const v=tall&&this.V.p?(this.V._p??={...this.V,...this.V.p}):this.V;
     if(this._ch!==ui.ch||this._h!==H){this._ch=ui.ch;this._h=H;this.chH=ui.ch?ui.ch.el.offsetHeight+34:0;}
     const t=this.d.touch,ctl=this.c.touch&&(t.stick||t.buttons.length)&&H>W?178:24;const top=H<460?66:v.top,bot=this.chH||(v.bot??ctl);
-    const f=Math.tan(20*Math.PI/180),Hu=Math.max(H*.3,H-top-bot),D=Math.max(v.h/2/f*H/Hu,v.w/2/(f*W/H));const n=Math.hypot(...v.dir);
+    const f=Math.tan(20*Math.PI/180),Hu=Math.max(H*.3,H-top-bot),D=Math.max(v.h/2/f*H/Hu,v.w/2/(f*W/H))*(this.zm||1);const n=Math.hypot(...v.dir);
     const s=this._cs??=null;const w=[...v.at,D,v.dir[0]/n,v.dir[1]/n,v.dir[2]/n,(bot-top)/2];if(!s||snap)this._cs=w;else for(let i=0;i<8;i++)s[i]=damp(s[i],w[i],v.k||6,dt);
     const c=this._cs;cam.position.set(c[0]+c[4]*c[3],c[1]+c[5]*c[3],c[2]+c[6]*c[3]);
     if(this.shake>0){this.shake=Math.max(0,this.shake-dt*2.4);const k=this.shake*.02*c[3];cam.position.x+=(Math.random()-.5)*k;cam.position.y+=(Math.random()-.5)*k;}
@@ -54,7 +57,7 @@ export class Micro{
   light({sun='#fff1da',i=2.2,at=[6,12,7],sky='#ffffff',ground='#8a8a90',amb=1.5,r=9,at0=[0,0,0]}={}){const s=new THREE.DirectionalLight(sun,i);s.position.set(at0[0]+at[0],at0[1]+at[1],at0[2]+at[2]);s.target.position.set(...at0);const q=this.c.q;if(q.shadow){s.castShadow=true;s.shadow.mapSize.setScalar(Math.min(q.shadow,2048));const c=s.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=.5;c.far=60;s.shadow.bias=-.0005;s.shadow.normalBias=.03;s.shadow.radius=4;}
     const h=new THREE.HemisphereLight(sky,ground,amb);this.c.scene.add(s,s.target,h);this.sun=s;this.hemi=h;return s;}
   add(m,x=0,y=0,z=0,p=this.g){m.position.set(x,y,z);p.add(m);return m;}
-  mk(f,o={}){const b=batch();f(b);return b.mesh(o.type==='basic'?o:{type:'std',roughness:.62,...o});}
+  mk(f,o={}){const b=batch();f(b);return b.mesh(o.type==='basic'?o:{type:'std',roughness:this.rough??.62,...o});}
   dispose(){this.c.camera.clearViewOffset();this.c.scene.background?.dispose?.();this.c.scene.background=null;}
 }
 // 투명한 누름 영역(손가락용)

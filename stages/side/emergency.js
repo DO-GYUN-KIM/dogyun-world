@@ -3,7 +3,7 @@ import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,lerp,batch,kim,glow,TAU} from '.
 const ST=['서류 완비','첨부 누락','기한 지남'],SC=['#2d8a55','#c8861a','#c9321f'],BN=['접수','보류','반려'],BS=['완비','누락','지남'];
 const TT=['MT 일정','임원 모집','홍보 방향','종강총회','회칙 개정','제휴 논의','강의실 건의','공지 문구','운영 체계','선거 세칙'],N=10,X=[-2.55,0,2.55];
 export default class extends Micro{
-  async build(){this.limit=26;this.words=[...ST,...BN,...BS,...TT].join('')+'안건비상대책';this.bg('#1a0d12','#3b1218');this.light({sun:'#ffd2c0',i:1.5,at:[-3,8,9],sky:'#b98a90',ground:'#2a1416',amb:.95,r:8});const R=this.R;
+  async build(){this.limit=26;this.words=[...ST,...BN,...BS,...TT].join('')+'안건비상대책';this.rough=.36;this.bg('#1a0d12','#3b1218');this.light({sun:'#ffd2c0',i:1.5,at:[-3,8,9],sky:'#b98a90',ground:'#2a1416',amb:.95,r:8});const R=this.R;
     this.g.add(this.mk(b=>{b.box(0,2,-1.6,18,14,.3,'#4a2a30');for(let y=0;y<9;y++)for(let x=0;x<11;x++)b.rbox(-8+x*1.6+(y%2)*.8,-3.2+y*1.25,-1.42,1.52,1.17,.08,.03,(x*3+y*5)%7?'#5a343a':'#643b41');b.box(0,-2.6,1,18,.3,7,'#37262b');for(let i=0;i<14;i++)b.box(-8+i*1.25,-2.44,3.6,.6,.02,.4,i%2?'#f4c430':'#1b1f22');
       // 수직 관(위)
       b.cyl(0,6.6,-.4,.95,.95,1.6,'#7c8a92',{seg:20});b.tor(0,5.85,-.4,.98,.12,'#a9b7be',{rx:Math.PI/2,seg:24});for(const s of[-1,1])b.rbox(s*1.2,4.1,-.7,.16,3.6,.16,.03,'#a9b7be');b.rbox(0,2.3,-.75,2.7,.22,.22,.04,'#a9b7be');

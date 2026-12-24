@@ -1,7 +1,7 @@
 // 도균의 TT-02 실차와 두 평가장의 소품. 본인이 찍은 실차 사진(옆·위·앞 45도·기둥 확대)과 CAD 치수(축거 약 250, 윤거 약 160, 높이 약 290 mm)를 보고 만들었습니다.
 // 껍데기 없이 검은 뼈대로 달렸고, 색은 배선과 흰 스페이서에만 있습니다. 실차에 없는 이름판과 꼬리등은 두지 않습니다.
 import {THREE,batch,vmat,canvas,texture,label,glow,lerp,rng,TAU} from '../core/kit.js';
-import {wheel} from './lib_drive.js';
+import {wheel,blob} from './lib_drive.js';
 const PI=Math.PI,K=4;                                                                    // 모형은 m×4. 앞이 +z, 왼쪽이 +x
 export const AXLE=.1285,TRACK=.083,WR=.032;
 export function tt02Body(b,{plain=false}={}){const k=K,D='#24272a',D2='#34383b',D3='#17191b',S='#c3c9cc',G='#c79a3e',B=(x,y,z,w,h,d,c,o)=>b.box(x*k,y*k,z*k,w*k,h*k,d*k,c,o),R=(x,y,z,w,h,d,q,c,o)=>b.rbox(x*k,y*k,z*k,w*k,h*k,d*k,q*k,c,o),C=(x,y,z,r,h,c,o)=>b.cyl(x*k,y*k,z*k,r*k,r*k,h*k,c,o),L=(a,c,r,q)=>b.rod(a.map(v=>v*k),c.map(v=>v*k),r*k,q,6),T=(p,r,c,seg=12)=>b.tube(p.map(v=>v.map(q=>q*k)),r*k,c,{seg,rs:5}),P=(p,y,h,c)=>b.prism(p.map(([x,z])=>[x*k,z*k]),y*k,(y+h)*k,c);
@@ -42,11 +42,11 @@ export function tt02Body(b,{plain=false}={}){const k=K,D='#24272a',D2='#34383b',
   // 굵은 검은 USB 고리: 카메라 뒤에서 뒤로 돌아 오른쪽 단자로
   T([[0,.262,.04],[.004,.262,.0],[.01,.225,-.04],[-.012,.165,-.062],[-.05,.122,-.056],[-.056,.108,-.041],[-.045,.107,-.04]],.0032,D3,24);T([[-.044,.107,-.021],[-.07,.104,-.022],[-.082,.085,.01],[-.066,.08,.06],[-.03,.1,.085]],.0032,D3,18);return b;}
 // 바퀴·불빛까지 붙은 한 대. s=축척(1이면 m×4), spin(굴린 거리 m, 조향), led(밝기)
-export function tt02Rig(){const g=new THREE.Group(),b=batch();tt02Body(b);const body=b.mesh({type:'std',roughness:.44,metalness:.12});g.add(body);const t=label('7.2V  RACING PACK',{h:.045,size:40,color:'#e9ecee',font:'b',w:700});t.rotation.set(0,PI/2,0);t.position.set(.0682*K,.037*K,-.03*K);body.add(t);
+export function tt02Rig(){const g=new THREE.Group(),b=batch();tt02Body(b);const body=b.mesh({type:'std',roughness:.44,metalness:.12});g.add(body);const sb=blob(1.25,1.85,.8);sb.position.y=.046;g.add(sb);const t=label('7.2V  RACING PACK',{h:.045,size:40,color:'#e9ecee',font:'b',w:700});t.rotation.set(0,PI/2,0);t.position.set(.0682*K,.037*K,-.03*K);body.add(t);
   const wg=wheel(WR*K,.025*K,{spokes:10,tyre:'#1c1e20',rim:'#3a3f43',hub:'#0e0f10',tread:true,seg:22}),wm=vmat({type:'std',roughness:.62}),wh=[];for(const[x,z]of[[-TRACK,AXLE],[TRACK,AXLE],[-TRACK,-AXLE],[TRACK,-AXLE]]){const h=new THREE.Group(),w=new THREE.Mesh(wg,wm);w.castShadow=true;h.position.set(x*K,WR*K,z*K);h.add(w);g.add(h);wh.push(h);}
   // 기판의 빨간 불과 초록 불(실차 사진에서 켜져 있던 것). 꼬리등이 없으므로 감속할 때 빨간 불이 밝아지는 것은 게임용입니다
   const led=[['#ff2a1c',-.024,.083,.053,.13],['#ff2a1c',-.03,.086,.03,.09],['#2fe070',-.05,.1,.012,.12]].map(([c,x,y,z,s])=>{const l=glow(c,s,.5);l.position.set(x*K,y*K,z*K);l.userData.s=s;body.add(l);return l;});
-  return{g,body,wh,led,spin(d,st){wh.forEach((w,i)=>{w.children[0].rotation.x+=d/WR;if(i<2)w.rotation.y=-st;});},brake(on){for(let i=0;i<2;i++){led[i].material.opacity=on?1:.55;led[i].scale.setScalar(led[i].userData.s*(on?2.2:1));}}};}
+  return{g,body,wh,led,blob:sb,spin(d,st){wh.forEach((w,i)=>{w.children[0].rotation.x+=d/WR;if(i<2)w.rotation.y=-st;});},brake(on){for(let i=0;i<2;i++){led[i].material.opacity=on?1:.55;led[i].scale.setScalar(led[i].userData.s*(on?2.2:1));}}};}
 // 1차 평가장 바닥: 퍼즐처럼 맞물리는 검은 고무 매트(칸 넷이 한 장)
 export function rubberMat(){const R=rng(8);return texture(canvas(1024,1024,(g,w)=>{g.fillStyle='#46484b';g.fillRect(0,0,w,w);for(let i=0;i<26000;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.13)';g.fillRect(R()*w,R()*w,1+R()*4,1+R()*2);}
     g.lineWidth=2.4;const n=8,h=w/2,p=h/n;for(const[ox,oy,v]of[[0,0,0],[0,h,0],[h,0,0],[h,h,0],[0,0,1],[h,0,1],[0,h,1],[h,h,1]])for(const[c,d]of[['rgba(0,0,0,.5)',0],['rgba(255,255,255,.07)',2]]){g.strokeStyle=c;g.beginPath();const X=(a,q)=>v?[ox+q+d,oy+a]:[ox+a,oy+q+d];g.moveTo(...X(0,0));for(let i=0;i<n;i++){const s=i%2?-1:1,a=i*p;g.lineTo(...X(a+p*.34,0));g.lineTo(...X(a+p*.24,s*13));g.lineTo(...X(a+p*.76,s*13));g.lineTo(...X(a+p*.66,0));g.lineTo(...X(a+p,0));}g.stroke();}}),{repeat:[1,1],aniso:8});}

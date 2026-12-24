@@ -1,0 +1,111 @@
+/* 플레이 중 화면. 밤 위에 얹힌 먹색 면과 흰 글씨로만 만듭니다.
+   주황 = 지금 누를 것과 갈 곳, 청록 = 춘식, 빨강 = 틀림과 위험, 따뜻한 노랑 = 시각. 종이는 기록 쪽지(.fact)와 승진 명찰에만 */
+:root{--hud:#0d1a25e8;--hud2:#0d1a25c4;--well:#04090e;--fg:#f4f6f5;--fg2:#b6c6cd;--go:#ff9a5c;--tone:#ffcf87}
+/* ── 맨 위: 시각판, 도구 ── */
+.clock{position:absolute;left:12px;top:12px;height:46px;padding:0 6px;display:flex;align-items:center;background:var(--hud);color:var(--fg);pointer-events:auto}
+/* 출퇴근 기록기의 숫자판: 글자마다 한 칸, 가운데로 접힌 금 */
+.clock b{--c:20px;position:relative;font:600 25px/34px var(--m);letter-spacing:calc(var(--c) - .6em);padding-left:calc((var(--c) - .6em)/2);height:34px;color:var(--warm);white-space:nowrap;--w:linear-gradient(var(--well),var(--well));background:var(--w) 1px 0/18px 100%,var(--w) 21px 0/18px 100%,var(--w) 61px 0/18px 100%,var(--w) 81px 0/18px 100%;background-repeat:no-repeat}
+.clock b::after{content:"";position:absolute;left:0;right:0;top:16.5px;height:1.5px;background:#0d1a25b0}
+.clock span{font:500 13px/1.25 var(--b);padding:0 8px 0 10px;color:var(--fg2)}.clock span:empty{display:none}.clock span i{font-style:normal;color:var(--fg);font-weight:700}
+.tools{position:absolute;right:12px;top:12px;display:flex;gap:1px}
+.tool{pointer-events:auto;display:flex;align-items:center;gap:7px;min-width:46px;height:46px;justify-content:center;padding:0 13px;background:var(--hud);color:var(--fg);font-size:15px;white-space:nowrap}.tool:hover{background:#24404f}.tool svg{width:21px;height:21px;flex:none}.tool .n{font:600 14px/1 var(--m);color:var(--fg2)}
+.tool.on{background:var(--org);color:#fff}.tool.on[aria-label^="춘식"]{background:var(--teal)}
+.obj{position:absolute;left:12px;top:66px;max-width:min(380px,60vw);color:var(--fg);font-weight:600;font-size:15px;line-height:1.35;word-break:keep-all}
+/* 앞의 세모는 바닥 화살표, 목표 표지와 같은 모양입니다. 업무 안에서는 업무 색 */
+#hud .obj:not(:empty){background:var(--hud2);padding:4px 11px 5px 25px}#hud .obj:not(:empty)::before{content:"";position:absolute;left:9px;top:9px;width:9px;height:12px;background:var(--go);clip-path:polygon(0 0,100% 50%,0 100%,28% 50%)}#hud.job .obj:not(:empty)::before{background:var(--tone)}
+#hud .obj.nw:not(:empty){background:var(--red);font-size:16.5px}#hud .obj.nw:not(:empty)::before{background:#fff}
+/* ── 업무의 수치: 첫 칸이 가장 중요한 수치라 업무 색으로 크게, 나머지는 작게 ── */
+.stats{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:1px;max-width:calc(100% - 210px)}
+.stat{background:var(--hud);color:var(--fg);padding:5px 12px 7px}.stat small{font-size:13px;line-height:1.25;color:var(--fg2);white-space:nowrap}
+.stat b{display:flex;align-items:flex-end;height:28px;font:600 18px/1.3 var(--m);font-variant-numeric:tabular-nums;white-space:nowrap}.stat:first-child{padding-right:15px}.stat:first-child b{font-size:26px;line-height:28px;letter-spacing:-.03em;color:var(--tone)}
+.stat u{display:block;height:4px;background:#ffffff2e;margin-top:3px;min-width:54px;text-decoration:none}.stat u i{display:block;height:100%;background:var(--fg2)}.stat:first-child u i{background:var(--tone)}
+.stats .stat.good b{color:#86dba6}.stat.good u i{background:#86dba6!important}.stats .stat.warn b{color:#ffc65a}.stat.warn u i{background:#ffc65a!important}.stats .stat.bad{background:#a32515f2}.stats .stat.bad b,.stats .stat.bad small{color:#fff}.stat.bad u i{background:#fff!important}
+/* ── 알림: 한 줄짜리 둥근 알약. 맞음과 틀림은 앞의 표시로 ── */
+.toasts{position:absolute;left:50%;top:21%;translate:-50% 0;display:grid;justify-items:center;gap:6px;width:min(560px,92vw)}
+.toast{display:flex;align-items:center;gap:8px;background:var(--hud);color:var(--fg);border-radius:22px;padding:8px 18px 9px;font-weight:600;font-size:16px;line-height:1.35;animation:pop .22s;word-break:keep-all}
+.toast.good::before,.toast.bad::before{content:"✓";flex:none;width:21px;height:21px;margin-left:-8px;border-radius:50%;background:#86dba6;color:#0d1a25;font:700 14px/21px var(--b);text-align:center}.toast.bad::before{content:"!";background:#ff6a55}
+.toast.big{display:block;font:400 34px/1.1 var(--d);background:linear-gradient(90deg,#0d1a2500,#0d1a25d9 18% 82%,#0d1a2500);border-radius:0;padding:7px 74px 10px;text-align:center;color:#fff;text-shadow:0 2px 0 #10202b,0 0 18px #000b}.toast.big::before{display:none}
+#hud .toasts.mv{translate:-50% 0!important}
+/* ── 말: 왼쪽(도균은 오른쪽)의 색판이 말하는 사람, 세모가 말하는 쪽입니다 ── */
+.cap{--p:#5a6d79;--q:#fff;position:absolute;left:50%;bottom:26px;translate:-50% 0;width:min(620px,calc(var(--vw) - 28px));display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--hud);color:var(--fg);padding:0!important;pointer-events:none}
+.cap.chun{--p:var(--teal)}.cap.kim{--p:#dbe5ea;--q:#10202b;grid-template-columns:minmax(0,1fr) auto}
+.cap b{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:58px;padding:6px 7px 7px;background:var(--p);color:var(--q);font-size:13px;line-height:1.2;white-space:nowrap}.cap b svg{width:30px;height:30px}
+.cap b::after{content:"";position:absolute;left:100%;top:50%;margin-top:-7px;border:7px solid transparent;border-left:9px solid var(--p);border-right:0}.cap.kim b{order:1}.cap.kim b::after{left:auto;right:100%;border:7px solid transparent;border-right:9px solid var(--p);border-left:0}
+.cap p{align-self:center;padding:11px 16px 12px 21px;font-size:17px;line-height:1.45;color:var(--fg)}.cap.kim p{padding:11px 21px 12px 16px}
+/* 멈추고 듣는 대화: 오른쪽 아래 주황 칸이 '다음' */
+.cap.talk{bottom:max(18px,var(--sb));pointer-events:auto;cursor:pointer;min-height:104px;background:#0d1a25f5}.cap.talk b{min-width:74px;font-size:14px}.cap.talk b svg{width:42px;height:42px}.cap.talk p{font-size:18px;padding-top:15px;padding-bottom:36px;align-self:start}
+.cap.talk::before{content:"";position:absolute;right:0;bottom:0;width:44px;height:32px;background:var(--org)}.cap.talk.kim::before{right:74px}.cap.talk::after{content:"";position:absolute;right:15px;bottom:11px;border:7px solid transparent;border-top:9px solid #fff;border-bottom:0;animation:bob .7s infinite alternate}.cap.talk.kim::after{right:89px}@keyframes bob{to{transform:translateY(4px)}}
+.cap.talk:has(.opts)::before,.cap.talk:has(.opts)::after{display:none}.cap.talk:has(.opts) p{padding-bottom:12px}.cap.talk .opts{order:2;grid-column:1/-1;margin:0;padding:10px;background:#0d1a25}
+/* 대화하는 동안에는 조작이 듣지 않으므로 감춥니다 */
+body:has(#layer>.talk) #touch{visibility:hidden}
+/* ── 고르기: 화면 아래에 붙은 판. 말과 달리 누를 칸이 있습니다 ── */
+.choose{position:absolute;left:50%;bottom:0;translate:-50% 0;width:min(720px,100%);background:#0d1a25f5;color:var(--fg);padding:15px 14px max(14px,var(--sb));pointer-events:auto;max-height:62dvh;overflow:auto;touch-action:pan-y}.choose p{font-weight:700;font-size:18px;line-height:1.4;padding:0 2px}
+.choose .opts button,.cap.talk .opts button{background:#29485a;color:#fff}.choose .opts button:hover,.cap.talk .opts button:hover{background:#355b70}.choose .opts button.sel,.choose .opts button:only-child{background:var(--org)}.choose .opts button:active,.cap.talk .opts button:active{background:var(--org)}.choose .opts button:only-child{text-align:center;font-size:17px}.choose .opts small{opacity:1;color:#cddae0}.choose .opts .sel small{color:#fff}
+.choose .c2{grid-template-columns:1fr 1fr}.choose .c3{grid-template-columns:repeat(3,1fr)}.choose .c4{grid-template-columns:repeat(4,1fr)}.choose .c3 button,.choose .c4 button{text-align:center}
+/* 고르는 창이 떠 있는 동안 스틱과 단추는 숨깁니다 */
+#touch.ch{opacity:0}#touch.ch .pad,#touch.ch .tb{pointer-events:none}
+/* ── 가까이 가면 뜨는 단추: 월드 화면에서 하나뿐인 주황 ── */
+.prompt{position:absolute;left:50%;bottom:16%;translate:-50% 0;display:flex;align-items:center;gap:11px;background:var(--org);color:#fff;padding:7px 19px 7px 8px;font-weight:700;font-size:17px;pointer-events:auto;min-height:50px;white-space:nowrap;box-shadow:0 0 0 2px #0d1a2599}.prompt:hover{background:#b8420f}.prompt kbd{font:600 15px/1 var(--b);background:#7d2809;color:#fff;padding:10px 10px 11px}
+.prompt:has(~.choose),.choose~.prompt{display:none}
+.touch .prompt{bottom:max(210px,calc(env(safe-area-inset-bottom) + 200px))}
+/* 폰에서는 오른쪽 주황 단추가 그 일을 합니다. 이 줄은 무엇을 하게 되는지만 알립니다(눌러도 됩니다) */
+.touch .prompt,.touch .prompt:hover{background:#0d1a25f0;box-shadow:inset 0 0 0 1.5px #f6f3ea4d}.touch .prompt kbd{background:#2b4a5a}
+/* ── 도움말: 글만 있는 얇은 띠 ── */
+.hint{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:max-content;max-width:min(700px,90vw);background:var(--hud2);color:#dbe5e9;padding:4px 12px 5px;font-size:15px;line-height:1.4;font-weight:500;text-align:center;word-break:keep-all}
+#hud:has(.cap) .hint{display:none}
+/* ── 기록 쪽지: 진짜 종이. 접힌 귀 ── */
+.fact{position:absolute;right:12px;top:70px;width:min(300px,44vw);color:var(--ink);background:linear-gradient(225deg,#0000 11px,#cfc8b4 11px 20px,var(--paper) 20px);padding:12px 22px 13px 14px;font-size:14.5px;line-height:1.45;animation:pop .25s}.fact em{font-style:normal;font-weight:700;font-size:13px;color:#fff;background:var(--teal);padding:1px 7px;margin-right:6px}.fact em.m{background:#7a5cb8}.fact em.u{background:#606d75}
+/* ── 작은 지도: 보는 쪽이 위. 그리기는 world.js drawMini ── */
+.mini{position:absolute;right:14px;bottom:14px;width:156px;height:156px;border-radius:50%;box-shadow:0 0 0 1.5px #f4f6f566,0 0 0 3px #0d1a254d;background:#13212b;pointer-events:auto;cursor:pointer}.touch .mini{top:70px;bottom:auto;width:108px;height:108px}
+/* ── 갈 곳 표지: 끝이 가리키는 자리가 목표입니다 ── */
+.wp{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1}.wp svg{position:absolute;left:-32px;top:-32px;width:64px;height:64px;fill:var(--org);stroke:#0d1a25;stroke-width:2.5}.wp b{position:absolute;left:-24px;top:-9px;width:48px;text-align:center;font:600 14px/18px var(--m);letter-spacing:-.05em;color:#fff}
+/* ── 터치 조작: 자리와 크기는 그대로, 보이는 무게만 가볍게 ── */
+.sz{position:absolute;left:0;bottom:0;width:52vw;height:min(62dvh,560px);pointer-events:auto;touch-action:none}.sz.small{width:min(46vw,230px);height:min(40dvh,230px)}
+.stick{--d:176px;position:absolute;left:20px;bottom:max(26px,var(--sb));width:calc(var(--d)*var(--sk,1));height:calc(var(--d)*var(--sk,1));border-radius:50%;background:#0d1a2529;box-shadow:inset 0 0 0 1.5px #ffffff8c,inset 0 0 0 3px #0d1a2542;pointer-events:none;transition:background .15s}
+.stick i{position:absolute;inset:calc(50% - 39px);width:78px;height:78px;border-radius:50%;background:#0d1a2570;box-shadow:inset 0 0 0 2px #fffffff0,0 0 0 1.5px #0d1a2540}.stick.on{background:#0d1a2552}.stick.on i{background:#f4f6f5e6}.stick.full{box-shadow:inset 0 0 0 3px var(--go),inset 0 0 0 4.5px #0d1a2542}
+.stick.only-x{border-radius:80px;height:calc(112px*var(--sk,1));width:calc(236px*var(--sk,1))}
+.pad{position:absolute;right:16px;bottom:max(20px,var(--sb));width:190px;height:170px}
+.tb{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;border-radius:50%;width:82px;height:82px;font-size:16px;font-weight:600;line-height:1.15;background:#0d1a2594;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80;padding:6px;transition:opacity .15s}
+.tb-a{right:0;bottom:0;width:94px;height:94px;background:#c94716eb}.tb-b{right:102px;bottom:6px}.tb-c{right:24px;bottom:102px;width:70px;height:70px}
+/* 월드의 점프는 늘 할 일이 아닙니다. 바로 앞에 할 일이 있을 때(go)만 주황, 지금 안 되는 단추(no)는 흐리게 */
+.wd .tb-a{background:#0d1a2594}.wd.go .tb-a{background:var(--org)}.tb.no{opacity:.36}.tb.on{transform:scale(.93);background:#f4f6f5e6;color:#0d1a25}
+/* ── 전화: 아래쪽 단추 두 개로 답합니다 ── */
+#hud .phone{background:#0d1a25f5;color:var(--fg);box-shadow:0 0 0 1.5px #f4f6f540;padding:12px 14px 14px}#hud .phone b{color:var(--warm)}#hud .phone .btn.ln{color:#fff;background:#29485a;box-shadow:none}
+/* ── 승진: 목에 거는 새 명찰 ── */
+.promo{position:fixed;left:50%;top:51%;translate:-50% -50%;width:min(270px,74vw);background:var(--paper);color:var(--ink);border-radius:12px;padding:34px 20px 22px;text-align:center;pointer-events:none;transform-origin:50% -60vh;animation:promo .5s cubic-bezier(.2,1.4,.4,1)}.promo::before{content:'';position:absolute;left:50%;bottom:calc(100% - 20px);width:30px;height:60vh;margin-left:-15px;background:linear-gradient(90deg,#0f4c51,var(--teal) 30% 70%,#0f4c51)}.promo::after{content:'';position:absolute;left:50%;top:12px;width:54px;height:10px;margin-left:-27px;border-radius:5px;background:#23292d}
+.promo small{font:600 15px/1 var(--b);color:var(--ink2)}.promo b{display:block;font:400 50px/1.15 var(--d);margin:5px 0 8px}.promo p{margin:0;font-size:16px;line-height:1.45;word-break:keep-all}.promo.out{opacity:0;translate:-50% -90%;transition:.35s}@keyframes promo{from{transform:translateY(-70px) rotate(-5deg);opacity:0}}
+/* ── 키보드로 할 때 쓰는 키 ── */
+.kl{position:absolute;right:12px;top:66px;max-width:240px;color:var(--fg);font-size:13.5px;line-height:1.35;pointer-events:none;word-break:keep-all}.kl p{margin:0 0 1px auto;width:max-content;max-width:100%;background:var(--hud2);padding:4px 10px 5px}.kl b{font:600 12.5px/1 var(--m);color:var(--fg);box-shadow:inset 0 0 0 1.5px #f4f6f58c;padding:3px 6px 4px;margin:0 4px;display:inline-block}.kl p b:first-child{margin-left:0}
+/* ══ 폭과 높이에 따라 ══ */
+@media(max-width:820px){.kl{display:none}}
+/* 좁은 화면: 도구는 그림 아래에 이름이나 수를 답니다 */
+@media(max-width:760px){.tools{right:8px}.tool{flex-direction:column;gap:3px;padding:2px 5px 0;min-width:47px;font-size:13px;line-height:1}.tool span{font-weight:500}.tool:has(.n) span{display:none}.tool .n{font-size:13px;color:var(--fg)}.tool svg{width:20px;height:20px}
+ .stats{max-width:calc(100% - 124px)}.choose .c4{grid-template-columns:1fr 1fr}.fact{width:min(260px,58vw)}}
+@media(max-width:600px){.touch .hint{bottom:auto;top:190px}}
+@media(max-width:420px){.stick{--d:166px;left:14px}.stick.only-x{width:calc(190px*var(--sk,1));height:calc(104px*var(--sk,1))}.pad{width:180px}.tb-b{right:98px;width:74px;height:74px}.tb-a{width:88px;height:88px}}
+@media(max-width:380px){.stick{--d:154px}.stick.only-x{width:calc(156px*var(--sk,1));height:calc(100px*var(--sk,1))}}
+@media(max-width:340px){.tool{min-width:44px;padding:2px 2px 0}.clock{left:8px;padding:0 4px}.clock b{--c:18px;font-size:22px;background-size:16px 100%;background-position:1px 0,19px 0,55px 0,73px 0}}
+.touch .cap{bottom:auto;top:236px}.touch .cap.talk{top:auto;bottom:max(18px,var(--sb))}
+/* 가로로 든 폰 */
+@media(max-height:460px){.stat{padding:4px 10px 5px}.stat small{line-height:15px}.stat b{height:22px;font-size:17px;line-height:21px}.stat:first-child b{font-size:23px;line-height:22px}.stat u{margin-top:2px}.toast:not(.big){padding:5px 15px 6px}.choose{max-height:74dvh;padding:10px 14px max(12px,var(--sb))}.toasts{top:31%}.touch .prompt{bottom:26px;max-width:calc(var(--vw) - 400px);white-space:normal;text-align:left;line-height:1.25}.prompt kbd{white-space:nowrap}
+ .touch .hint{bottom:8px;width:max-content;max-width:min(330px,38vw);left:47%}.touch .cap{top:auto;bottom:10px;width:min(560px,calc(var(--vw) - 400px))}.touch .cap p{font-size:15.5px;padding-top:7px;padding-bottom:8px}#hud.touch:has(.prompt) .cap{bottom:88px}#hud.touch:has(.prompt) .hint{bottom:86px}.touch .cap.talk{bottom:max(12px,var(--sb));width:min(680px,calc(var(--vw) - 28px));min-height:88px}.touch .cap.talk p{font-size:17px;padding-bottom:30px}
+ .sz{width:42vw;height:78dvh}.stick{--d:150px;bottom:14px}.stick i{inset:calc(50% - 34px);width:68px;height:68px}.stick.only-x{height:calc(96px*var(--sk,1));width:calc(200px*var(--sk,1))}#hud.touch:not(:has(.mini)) .obj{max-width:31vw}}
+/* ══ 세로 폰의 업무 화면(core/ui.js strip) ══ 위 88까지 수치, 그 아래 목표 한 줄, 짧은 글은 조작 단추 바로 위 한 줄. 스테이지가 준 자리보다 이 규칙이 먼저입니다 */
+@media(max-width:600px) and (orientation:portrait){.toast.big{font-size:30px;padding:6px 46px 9px}}
+#hud.strip .stats{max-width:calc(100% - 118px)}#hud.wst .stats{max-width:calc(100% - 72px)}#hud:is(.strip,.wst) .stat{min-width:0;padding:4px 10px 5px}#hud:is(.strip,.wst) .stat small{line-height:16px}#hud:is(.strip,.wst) .stat b{height:23px;line-height:22px}#hud:is(.strip,.wst) .stat:first-child b{font-size:24px;line-height:23px}#hud:is(.strip,.wst) .stat u{min-width:0;margin-top:2px}
+#hud.strip .stats.tight .stat{padding:4px 7px 5px}#hud.strip .stats.tight .stat b{font-size:16px;letter-spacing:-.04em}#hud.strip .stats.tight .stat:first-child b{font-size:20px}
+#hud.strip .stats.cut .stat:nth-child(n+4):not(.bad):not(.warn){display:none}
+#hud.strip .obj{max-width:calc(var(--vw) - 24px);font-size:16px}
+#hud.strip .cap,#hud.strip .fact,#hud.strip .hint{top:auto!important;right:auto!important;left:50%!important;bottom:var(--by,200px)!important;translate:-50% 0!important;width:calc(var(--vw) - 24px)!important;max-width:none!important;animation:none}
+#hud.strip .cap b{min-width:50px;padding:4px 5px 5px}#hud.strip .cap b svg{width:24px;height:24px}#hud.strip .cap p{font-size:16px;line-height:1.38;padding:7px 12px 8px 19px}#hud.strip .cap.kim p{padding:7px 19px 8px 12px}
+#hud.strip .fact{line-height:1.4;padding:9px 20px 10px 13px!important}#hud.strip .hint{font-size:16px;font-weight:600;color:#fff;padding:5px 12px 6px!important}
+#hud.strip .toasts{top:auto!important;left:50%!important;right:auto!important;width:94vw!important;bottom:calc(var(--by,200px) + var(--ty,0px))!important;translate:-50% 0!important}#hud.strip .toast:not(.big){padding:3px 14px 4px}
+#hud.strip.top .cap,#hud.strip.top .fact,#hud.strip.top .hint{bottom:auto!important;top:calc(var(--oy,130px) + 8px)!important}
+#hud.strip.top .toasts{bottom:auto!important;top:calc(var(--oy,130px) + 8px + var(--ty,0px))!important}
+/* 질문이 떠 있는 동안 알림은 위로: 아래는 질문만 */
+#hud.strip.asking .toasts{bottom:auto!important;top:calc(var(--oy,130px) + 2px)!important}
+#hud[data-card] .toasts{z-index:9;top:18px!important;bottom:auto!important}
+/* ══ 세로 폰의 월드(lib_hud.js stack) ══ 글상자는 지도 아래에 차례로 */
+#hud.wst .cap{top:var(--wc,230px)!important;bottom:auto!important}#hud.wst .hint{top:var(--wh,182px)!important;bottom:auto!important;max-width:calc(var(--vw) - 24px)}#hud.wst .toasts{top:var(--wt,182px)!important}#hud.wst .obj{max-width:calc(var(--vw) - 150px)}
+#hud.wst:has(.phone) .mini{visibility:hidden}#hud.touch .phone{top:calc(var(--oy,70px) + 8px)}#hud.wst .phone{left:12px;right:12px;width:auto}#hud.touch .phone .row{display:grid;grid-template-columns:1fr 1fr}
+@media(max-height:480px){#hud.touch .phone{top:calc(var(--oy,78px) + 5px);width:min(400px,50vw);padding:9px 13px 10px}#hud.touch .phone .row{margin-top:7px}#hud.touch .phone p{margin-top:1px}#hud.touch .phone b,#hud.touch .phone p{display:inline}#hud.touch .phone b{margin-right:8px}}

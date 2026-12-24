@@ -21,6 +21,8 @@ export class Input{
     // 다른 앱에 다녀오면 떼는 신호가 안 오기도 합니다. 누르고 있던 것을 모두 놓은 것으로 봅니다
     const letGo=()=>{this.k={};this.tb={a:0,b:0,c:0};P.clear();this.relS?.();this.tx=this.ty=this.tm=0;this.edge={a:0,b:0,c:0};this.lx=this.ly=0;this.root.querySelectorAll('.tb.on').forEach(b=>b.classList.remove('on'));};
     addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();});
+    // 게임 단추를 누르자마자 뜬 창이 손을 떼는 순간 같이 눌리지 않게 합니다
+    {let d=null;addEventListener('pointerdown',e=>{d=e.target;},true);addEventListener('click',e=>{if(e.detail&&d&&touchRoot.contains(d)&&!touchRoot.contains(e.target)){e.stopImmediatePropagation();e.preventDefault();}},true);}
     // 시점 드래그 + 탭
     const P=new Map();
     dom.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});try{dom.setPointerCapture(e.pointerId)}catch(_){ }});
@@ -42,7 +44,7 @@ export class Input{
   size(v){const k={s:.8,m:1,l:1.25}[v]||1;this.root.style.setProperty('--sk',k);}
   buildTouch(){
     const r=this.root;r.textContent='';this.relS=null;r.hidden=!this.touch;if(!this.touch)return;
-    const c=this.controls;
+    const c=this.controls;/* wd: 월드(점프는 주황이 아닙니다). 모양은 css/hud.css */r.classList.toggle('wd',!!c.wd);r.classList.remove('go');
     if(c.stick){
       // 떠 있는 스틱: 왼쪽 아래 넓은 자리 어디를 눌러도 그 손가락 밑에 생깁니다. 손가락이 멀리 가면 밑판이 따라옵니다.
       const z=document.createElement('div');z.className='sz'+(c.stick==='x'?' only-x':'')+(c.small?' small':'');const s=document.createElement('div');s.className='stick'+(c.stick==='x'?' only-x':'');const n=document.createElement('i');s.append(n);z.append(s);r.append(z);

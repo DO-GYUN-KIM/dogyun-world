@@ -4,7 +4,7 @@ import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,lerp,batch,glow,Beam,Steam,grade
 const K=[[0,-.9],[1.2,-.9],[2,-.75],[2.5,.1],[3,.55],[3.35,.45],[3.6,1.05],[3.95,.62],[4.45,.62],[4.8,1.05],[5.05,.4],[5.6,-.1],[6.4,-.35],[7.4,-.3],[8.1,-.9],[9,-1.25],[9.8,-1.2],[10.3,-.3],[10.75,.2],[11.1,.12],[11.35,.72],[11.7,.3],[12.2,.3],[12.55,.72],[12.8,.05],[13.4,-.4],[14.4,-.75],[15.4,-.8]];
 const L=15.4,V=.86,F=s=>{s=clamp(s,0,L);let i=1;while(K[i][0]<s&&i<K.length-1)i++;const a=K[i-1],b=K[i],t=clamp((s-a[0])/(b[0]-a[0]));return lerp(a[1],b[1],t);};
 export default class extends Micro{
-  async build(){this.limit=20.5;this.bg('#0d1f22','#23383a');this.light({sun:'#bfe6e0',i:.95,at:[-4,10,4],sky:'#6fb0b0',ground:'#2a2420',amb:.8,r:7});
+  async build(){this.limit=20.5;this.rough=.42;this.endAt={at:[0,1.9,.1],dir:[.12,1.5,1],w:6.4,h:3.8};this.bg('#0d1f22','#23383a');this.light({sun:'#bfe6e0',i:.95,at:[-4,10,4],sky:'#6fb0b0',ground:'#2a2420',amb:.8,r:7});
     this.g.add(this.mk(b=>{b.box(0,-1.9,0,16,.2,14,'#2c3b3d');for(let i=0;i<9;i++)b.box(-7+i*1.8,-1.79,0,.04,.01,14,'#3a4d50');
       b.rbox(0,-1,0,6.6,1.7,7.2,.15,'#d9e0dc');b.rbox(0,-1.1,3.62,5.4,1,.1,.04,'#24404f');b.box(0,-.13,0,5.4,.06,6.6,'#1b2426');for(let i=0;i<22;i++)b.box(0,-.08,-3.2+i*.3,5.2,.05,.05,'#5b676a');
       for(const s of[-1,1]){b.rbox(s*3,.0,0,.6,.42,7.2,.08,'#eef2ee');b.box(s*2.78,.24,0,.1,.1,6.9,'#9fb0b0');}b.rbox(0,.0,-3.4,6.6,.42,.5,.08,'#eef2ee');b.rbox(0,1.35,-3.75,6.4,2.5,.12,.05,'#c9572e',{rx:-.12});b.box(0,1.4,-3.66,5.6,1.9,.05,'#5a2412',{rx:-.12});

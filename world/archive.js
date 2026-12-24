@@ -35,7 +35,7 @@ export async function build(app){
   // 바깥 방향이 u인 벽: 안쪽에서만 보입니다
   const side=(m,u,len,o)=>{const d=[-u[1],u[0]];S.wall(m[0]-d[0]*len/2,m[1]-d[1]*len/2,m[0]+d[0]*len/2,m[1]+d[1]*len/2,o);};
   const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
-  const slab=(a,b)=>{const q=rect(a,b);S.floor('oak',...q,{gl:.55,col:'#d9c7b0'});S.ceil(...q,{key:'plain',col:'#5a4a40'});};
+  const slab=(a,b)=>{const q=rect(a,b);S.floor('oak',...q,{gl:.55,col:'#d9c7b0'});S.ceil(...q,{key:'plain',col:'#7d6857'});};
   const neg=u=>[-u[0],-u[1]];
   for(const s of secs){const{f,r,L,at,c,wc,i}=s,wo={col:wc,gl:.12,skirt:'#5a4436',sk:.14};slab(at(0,-W/2),at(L,W/2));
     side(at(L/2,-W/2),neg(r),L,wo);side(at(L/2,W/2),r,L,wo);if(!i)side(at(0),neg(f),W,wo);
@@ -43,11 +43,13 @@ export async function build(app){
     if(i<5){const g=secs[i+1].f,C=at(L+W/2),co={...wo,col:secs[i+1].wc};slab(at(L,-W/2),at(L+W,W/2));side([C[0]+f[0]*W/2,C[1]+f[1]*W/2],f,W,co);side([C[0]-g[0]*W/2,C[1]-g[1]*W/2],neg(g),W,co);
       const m=[C[0]+f[0]*(W/2-.02),C[1]+f[1]*(W/2-.02)],ry=face(neg(f));S.b.box(m[0],1.72,m[1],3.5,1.62,.03,'#4a3428',{ry});S.decal(mural(S,i),m[0]-f[0]*.02,1.72,m[1]-f[1]*.02,3.4,1.54,ry);S.light(C[0]+f[0]*1.1,2.9,C[1]+f[1]*1.1,{i:1.1,R:4.5,col:'#ffe2b4'});S.down(C[0]+f[0]*1.1,C[1]+f[1]*1.1,{i:.2,R:3,black:true});
       S.put(C[0]+f[0]*(W/2-.42),C[1]+f[1]*(W/2-.42),ry,bench,{w:1.7,d:.4,h:.46,shade:.6});const k=[C[0]-g[0]*(W/2-.45)+f[0]*(-W/2+.6),C[1]-g[1]*(W/2-.45)+f[1]*(-W/2+.6)];S.put(k[0],k[1],0,P.plant(1.3),{r:.24});S.down(C[0],C[1],{i:.7,R:6,col:'#ffe4bd',black:true});}
+    // 천장: 가로 들보와, 바닥 연표를 따라 모퉁이까지 이어지는 학기 색 빛줄
+    for(let u=1.0;u<L;u+=2.6){const q=at(u);S.b.box(q[0],H-.07,q[1],f[0]?.12:W,.14,f[0]?W:.12,'#5b4334');}for(const e of[-1,1]){const q=at(L/2,e*1.5);S.b.box(q[0],H-.1,q[1],Math.abs(f[0])?L:.07,.03,Math.abs(f[0])?.07:L,'#33251d');S.b.glow(1.25,b=>b.box(q[0],H-.118,q[1],Math.abs(f[0])?L:.03,.008,Math.abs(f[0])?.03:L,c));}
     // 문: 학기 이름
     const as=i?.35:4.3,A=at(as),ry=face(neg(f)),k=i?0:1;S.put(A[0],A[1],ry,b=>{for(const q of[-1,1]){b.box(q*(W/2-.17),H/2-.1,0,.34,H-.2,.34,'#4a3428');b.box(q*(W/2-.17),1.3,.175,.18,2.0,.012,c);b.box(q*(W/2-.17),.07,0,.4,.14,.4,'#2f221b');}b.box(0,2.66,0,W,.62,.36,'#4a3428');b.box(0,2.37,0,W,.05,.42,c);if(k)b.box(0,2.98,0,W,.06,.42,c);},{});
     for(const e of[-1,1]){const q=at(as,e*(W/2-.17));S.solids.box(q[0],q[1],.36,.36,0);}
     S.b.glow(1.7,b=>{for(let j=0;j<15;j++){const q=at(as-.21,-1.96+j*.28);b.sph(q[0],2.34,q[1],.022,'#ffe6b4',{ico:1});}});
-    const w0=at(as-.19),w1=at(as+.19);S.word(i?s.name:'2024.3',w0[0],2.67,w0[1],ry,i?.42:.5,'#fff3dc',{e:1.15,font:'d',weight:400});S.word(s.name,w1[0],2.67,w1[1],ry+PI,.36,'#e9d6b8',{e:.8,font:'d',weight:400});S.light(w0[0]-f[0]*.6,2.6,w0[1]-f[1]*.6,{i:.5,R:3.4,col:'#ffdba6',nr:1});
+    const w0=at(as-.19),w1=at(as+.19);S.word(i?s.name:'2024.3',w0[0],2.67,w0[1],ry,i?.38:.29,'#fff3dc',{e:1.15,font:'d',weight:400});S.word(s.name,w1[0],2.67,w1[1],ry+PI,.36,'#e9d6b8',{e:.8,font:'d',weight:400});S.light(w0[0]-f[0]*.6,2.6,w0[1]-f[1]*.6,{i:.5,R:3.4,col:'#ffdba6',nr:1});
     // 바닥 연표: 선과 달 표시
     const g=secs[i+1]?.f;const strip=(a,b,cc)=>{const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];S.b.glow(.95,q=>q.box(m[0],.004,m[1],Math.abs(b[0]-a[0])+.05,.006,Math.abs(b[1]-a[1])+.05,cc));};strip(at(i?0:3.4),at(g?L+W/2:L),c);if(g){const C=at(L+W/2);strip(C,[C[0]+g[0]*W/2,C[1]+g[1]*W/2],secs[i+1].c);}
     // 진열장
@@ -79,9 +81,11 @@ export async function build(app){
   {const q=hat(HL-1.5);S.put(q[0],q[1],face(neg(F)),b=>{b.box(0,.36,0,1.3,.72,.5,'#5b4334');b.box(0,.74,0,1.4,.05,.6,'#8a6547');b.box(0,1.5,0,1.4,.05,.5,'#5b4334');for(const s of[-1,1])b.box(s*.67,1.12,0,.05,.76,.5,'#5b4334');b.box(0,1.12,-.235,1.3,.72,.02,'#c9b698');b.glow(2,g=>g.box(0,1.468,.1,1.16,.014,.05,'#ffe9c4'));b.glow(1.1,g=>g.box(0,.772,0,.62,.006,.36,'#ffd9a0'));},{w:1.4,d:.56,h:1.55,shade:.6});
     const t=hat(HL-1.5-.262);S.decal(S.art('next',420,110,(g,w,h)=>{g.fillStyle='#f6efe0';g.fillRect(0,0,w,h);g.fillStyle='#e2571f';g.fillRect(0,0,12,h);g.textAlign='center';g.fillStyle='#3b2a20';g.font=`400 60px ${FONT.d}`;g.fillText('다음 기록',w/2+6,h/2+4);}),t[0],.46,t[1],1.0,.262,face(neg(F)));S.light(q[0]-F[0]*.5,1.9,q[1]-F[1]*.5,{i:1.1,R:3,col:'#ffd9a0',nr:1});for(const e of[-1,1]){const u=hat(HL-.95,e*2.5);S.put(u[0],u[1],face(F),bench,{w:1.7,d:.4,h:.46,shade:.6});}const u=hat(HL-.6,HW/2-.6);S.put(u[0],u[1],0,P.plant(1.6),{r:.26});}
   S.b.glow(.95,b=>{const a=hat(0),c=hat(HL-2.1);b.box((a[0]+c[0])/2,.004,(a[1]+c[1])/2,.05,.006,Math.abs(c[1]-a[1]),'#ffcf87');});
+  // 진열장과 벽도 구간별 메시로 나눠, 꺾인 벽 너머 구간은 그리지 않습니다
+  S.zones=secs.map(s=>['s'+s.i,...rect(s.at(s.i?0:-.4,-W/2-.3),s.at(s.L+(s.i<5?W+.3:0),W/2+.3))]);S.zones.push(['s6',...rect(hat(0,-HW/2-.3),hat(HL+.4,HW/2+.3))]);
   S.finish();
   // ── 기념품 ── 구간마다 한 메시(+빛나는 메시). 못 찾은 것은 색만 어둡게 바꿉니다.
-  const col=new THREE.Color(),dark=()=>col.set('#3d4854');const zone=Array.from({length:8},()=>({b:batch(),g:batch(),items:[]}));const zi=s=>s.sec<5?s.sec:+s.id.slice(1)<232?5:6;
+  const col=new THREE.Color(),dark=()=>col.set('#6a7079');const zone=Array.from({length:8},()=>({b:batch(),g:batch(),items:[]}));const zi=s=>s.sec<5?s.sec:+s.id.slice(1)<232?5:6;
   const cards=(b,k)=>{b.box(0,.42,0,.6,.8,.04,'#f4f1e6');b.box(0,.62,.024,.44,.1,.01,['#1f7a80','#e2571f','#3b6fd6'][k%3]);};
   const put=(z,x,y,zz,yaw,s,M,key,niche)=>{const b=z.b,g=z.g,i0=b.p.length,j0=g.p.length;let pn=0;b.set(x,y,zz,yaw,s);g.set(x,y,zz,yaw,s);if(niche){g.quad(0,.62,-.44,1.24,1.3,'#ffffff',{rx:PI/2});pn=g.p.length-j0;}try{M?M.m(b):cards(b,+key.slice(1));M?.g?.(g);}catch(e){console.warn(key,e);}b.set();g.set();z.items.push({key,i0,i1:b.p.length,j0,j1:g.p.length,pn});};
   slots.forEach(s=>put(zone[zi(s)],s.x,s.y,s.z,s.yaw,SC,MINI[s.id],s.id,true));pls.forEach(o=>{const j=JOB[o.m.id]??o.m.rec[0],M=typeof j==='string'?MINI[j]:j;put(zone[7],o.x,.645,o.z,face(neg(F))+.0,1.22,M,o.m.id,false);});
@@ -105,14 +109,14 @@ export async function build(app){
   // 멀리 있는 구역은 거친 도형으로(20 m 밖에서 기념품 하나는 열 픽셀 남짓). 한 번에 하나씩만 만듭니다
   // 꺾인 복도라 이웃한 구간까지만 보입니다. 벽 너머 진열장은 그리지 않습니다. 모퉁이는 두 구간에 다 듭니다
   const inSec=(s,p)=>{const o=s.at(0),x=p.x-o[0],z=p.z-o[1],a=x*s.f[0]+z*s.f[1],e=x*s.r[0]+z*s.r[1];return a>(s.i?-W-.6:-1)&&a<(s.i<5?s.L+W+.6:s.L+HL+1)&&Math.abs(e)<(s.i<5||a<s.L?W/2+.7:HW/2+.7);};
-  const far=(p,on)=>{const C=secs.filter(s=>inSec(s,p)).map(s=>s.i),sees=k=>!C.length||C.some(c=>k<5?Math.abs(c-k)<2:k===5?c>3:c>4);zone[7].mesh.visible=sees(7);if(zone[7].gm)zone[7].gm.visible=zone[7].mesh.visible;let made=(far.n=(far.n||0)+1)%6;for(const[k,z]of zone.slice(0,7).entries()){const V=sees(k);if(z.gm)z.gm.visible=V;if(!V){z.mesh.visible=false;if(z.lod)z.lod.visible=false;continue;}const b=z.mesh.geometry.boundingSphere,d=Math.hypot(b.center.x-p.x,b.center.z-p.z)-b.radius,f=on&&d>(z.isFar?13:15);if(f&&!z.lod){if(made)continue;made=1;z.lod=new THREE.Mesh(coarse(z.mesh.geometry,.06),z.mesh.material);z.lod.matrixAutoUpdate=false;z.lod.geometry.computeBoundingSphere();S.scene.add(z.lod);z.old=true;}
+  const far=(p,on)=>{const C=secs.filter(s=>inSec(s,p)).map(s=>s.i),sees=k=>!C.length||C.some(c=>k<5?Math.abs(c-k)<2:k===5?c>3:c>4);zone[7].mesh.visible=sees(7);for(let k=0;k<7;k++)for(const m of S.zoneM?.['s'+k]||[])m.visible=sees(k);if(zone[7].gm)zone[7].gm.visible=zone[7].mesh.visible;let made=(far.n=(far.n||0)+1)%6;for(const[k,z]of zone.slice(0,7).entries()){const V=sees(k);if(z.gm)z.gm.visible=V;if(!V){z.mesh.visible=false;if(z.lod)z.lod.visible=false;continue;}const b=z.mesh.geometry.boundingSphere,d=Math.hypot(b.center.x-p.x,b.center.z-p.z)-b.radius,f=d>(on?z.isFar?13:15:z.isFar?15:17);if(f&&!z.lod){if(made)continue;made=1;z.lod=new THREE.Mesh(coarse(z.mesh.geometry,.06),z.mesh.material);z.lod.matrixAutoUpdate=false;z.lod.geometry.computeBoundingSphere();S.scene.add(z.lod);z.old=true;}
     if(f&&z.old){z.old=false;const C=z.mesh.geometry.attributes.color.array,D=z.lod.geometry.attributes.color,q=z.lod.geometry.userData.src;for(let i=0;i<q.length;i++)for(let k=0;k<3;k++)D.array[i*3+k]=C[q[i]*3+k];D.needsUpdate=true;}z.isFar=f;z.mesh.visible=!f;if(z.lod)z.lod.visible=f;}};
   // ── 가까운 기록 테두리, 눈 ──
   const fb=batch();for(const s of[-1,1]){fb.box(s*.335,.32,0,.014,.66,.014,'#fff2cc');fb.box(0,.32+s*.33,0,.684,.014,.014,'#fff2cc');}const frame=fb.mesh({type:'basic',cast:false,receive:false});frame.visible=false;S.scene.add(frame);
   const sn=(()=>{const n=(app.q?.level??1)?420:200,g=new THREE.BufferGeometry(),A=new Float32Array(n*3);let q=7;const R=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){A[i*3]=(R()-.5)*13;A[i*3+1]=R()*6;A[i*3+2]=.35+R()*6;}g.setAttribute('position',new THREE.BufferAttribute(A,3));
     const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:650}},vertexShader:'uniform float t,k;void main(){vec3 p=position;p.y=mod(p.y-t*(.45+fract(p.x*7.)*.35),6.)-1.;p.x+=sin(t*.7+p.z*3.)*.25;vec4 v=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(.055*k/-v.z,1.5,9.);gl_Position=projectionMatrix*v;}',fragmentShader:'void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.93,.97,1.,smoothstep(.5,.15,d)*.9);}'});const o=new THREE.Points(g,m);o.position.set(E[0],0,E[1]);o.frustumCulled=false;return o;})();S.scene.add(sn);const byId=new Map(slots.map(s=>[s.id,s]));
   const near=(x,z)=>{let b=null,d=1.3;for(const s of slots){const q=Math.hypot(s.x-x,s.z-z);if(q<d){d=q;b=s;}}return b?b.id:null;};
-  const start=secs[0].at(3.0),ex=secs[0].at(.75);
+  const start=secs[0].at(3.0,-.55),ex=secs[0].at(.75);
   return{key:'archive',name:'기록 전시실',scene:S.scene,solids:S.solids,spawn:{default:{x:start[0],z:start[1],yaw:secs[0].yaw},end:{x:hat(1)[0],z:hat(1)[1],yaw:last.yaw}},floor:()=>0,cam:{dist:3.2,height:1.9,min:1.2,ceil:2.75,distAt:()=>3.1},
     spots:[{id:'archive-out',x:ex[0],z:ex[1],r:1.1,label:'5층 복도로 나가기',act:{go:['f5','archive']}}],recs:[],npc:[],slots,near,refresh,sections:secs.map(s=>({name:s.name,color:s.c,x:s.at(s.lead)[0],z:s.at(s.lead)[1],yaw:s.yaw})),
     map:{x0:S.bounds[0],z0:S.bounds[1],x1:S.bounds[2],z1:S.bounds[3],walls:S.walls,rooms:[]},light:S.L,tris:S.tris,space:S,

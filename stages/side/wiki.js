@@ -3,7 +3,7 @@ import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,batch,glow,Beam,hit,canvas,textu
 const T0=['차선','Jetson','AXEL','전장','모터','3D 프린터','견학'],TC=['#e09a1a','#3b6fd6','#d8402f','#2d8a55','#7a5cb8','#c2557a','#176a70'];
 const N=[['차선 추종 입문 자료','웹 강의',null,0],['TT-02 과제','흰 선 따라가기',0,1],['LIMO PRO 구상','대회용 플랫폼',1,2],['팀 기술 핸드북','파트별 역할',2,3],['자작차 배선 검토','전장 목록',3,4],['브레이크 액추에이터','시제품 제작',4,5],['싱가포르 연수','금속 적층제조',5,6],['현대로보틱스','6축 로봇',6,null]];
 export default class extends Micro{
-  async build(){this.limit=24;this.words=N.flat().join('')+T0.join('')+'본인용의자';this.bg('#170f12','#2a1a16');this.light({sun:'#ffcf8f',i:1.1,at:[-3,5,9],sky:'#7a5a70',ground:'#2a1712',amb:.75,r:8});const R=this.R;
+  async build(){this.limit=24;this.words=N.flat().join('')+T0.join('')+'본인용의자';this.rough=.9;this.endAt={at:[0,this.tall?.2:.1,0],dir:[-.28,.06,1],w:3.9,h:3.4};this.bg('#170f12','#2a1a16');this.light({sun:'#ffcf8f',i:1.1,at:[-3,5,9],sky:'#7a5a70',ground:'#2a1712',amb:.75,r:8});const R=this.R;
     const cork=texture(canvas(256,192,(g,W,H)=>{g.fillStyle='#b07a48';g.fillRect(0,0,W,H);const r=rng(4);for(let i=0;i<2600;i++){g.fillStyle=['#8c5a30aa','#d2a06aaa','#6d432488','#c08a55aa'][i%4];g.fillRect(r()*W,r()*H,1+r()*2.4,1+r()*2);}}),{repeat:[2,2]});
     this.bd=new THREE.Mesh(new THREE.BoxGeometry(1,1,.12),new THREE.MeshStandardMaterial({map:cork,roughness:.95}));this.bd.receiveShadow=true;this.g.add(this.bd);this.fr=new THREE.Group();this.g.add(this.fr);
     this.sp=new THREE.SpotLight('#ffd9a0',150,26,.62,.7,1.5);this.sp.position.set(-2.4,5.6,6.4);this.sp.target.position.set(.2,0,0);if(this.c.q.shadow){this.sp.castShadow=true;this.sp.shadow.mapSize.setScalar(1024);this.sp.shadow.bias=-.0008;}this.g.add(this.sp,this.sp.target);

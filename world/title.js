@@ -23,17 +23,19 @@ export class Breath{constructor(scene,n=14,k=1){this.n=n;this.am=k;this.p=Array.
 const putK=(k,x,z,y)=>{k.x=x;k.z=z;k.yaw=y;k.g.position.set(x,0,z);k.g.rotation.y=y;};
 const headOf=(h,v)=>{h.g.updateMatrixWorld(true);return(h.H||h.head).getWorldPosition(v);};
 // ── 시작 화면 ───────────────────────────────────────────
-// 가로 휴대폰: 카드를 왼쪽 45%로 좁혀 오른쪽 얼굴을 비워 둡니다
+// 표지 한 장: 정문에서 스무 걸음 떨어져 서고, 등 뒤로 불 켜진 정문과 간판이 들어옵니다. 얼굴이 퍼지지 않게 2 m 안팎에서 좁은 화각으로 봅니다
+// 세로: 얼굴은 위에서 30%, 아래 40%는 글 자리. 가로: 사람은 오른쪽, 왼쪽 45%가 글 자리
+const COVER={v:{u:50.4,w:23.5,d:1.5,y:1.32,a:.1,f:48,h:25,nx:-.03,ny:.39,k:[-.4,-6.4]},p:{u:50,w:25,d:1.75,y:1.3,a:.12,f:35,nx:.36,ny:.3,k:[-4.4,-5]},l:{u:50,w:25,d:1.75,y:1.3,a:.12,f:35,nx:.44,ny:.26,k:[-4.4,-5]}};
 export class TitleShot{
-  constructor(world){this.w=world;this.t=0;const c=world.campus,p=c.tw(46.6,7.4);this.yaw=c.door.yaw;const h=world.hero;h.g.position.set(p[0],0,p[1]);h.g.rotation.y=this.yaw+.18;this.hd=new V3();this.a=new V3();this.b=new V3();this.br=new Breath(c.scene,14,.3);const k=world.chunsik;if(k){const q=c.tw(43.6,5.6);this.k=[q[0],q[1],this.yaw+.5];putK(k,...this.k);}this.keep={fov:world.camera.userData.fov,hfov:world.camera.userData.hfov};this.f0=c.fill?{i:c.fill.intensity,c:c.fill.color.clone()}:null;if(this.f0){c.fill.color.set('#ffe9d2');}}
-  // 0~7초 얼굴 → 7~26초 물러나며 건물 → 이후 천천히 좌우로
-  update(dt,t){const w=this.w,h=w.hero,T=upright(w),cam=w.camera;this.t+=dt;const s=this.t,u=smooth(5,27,s),e=u*u*(3-2*u);h.update(dt,{v:0,look:Math.sin(s*.33)*.16+(s<6?.12:0)});if(this.k){w.chunsik.update(dt,0);putK(w.chunsik,...this.k);}if(s>3&&!this.sm){this.sm=1;h.face?.('smile',2.4);}
-    headOf(h,this.hd);const sw=Math.sin(Math.max(0,s-27)*.09)*.12,ang=this.yaw+lerp(.5,.8,e)+sw+Math.sin(s*.21)*.02,d=lerp(T?1.28:1.42,T?12:13.5,e**1.35),y=lerp(1.63,T?1.7:1.15,e)+Math.sin(s*.5)*.006;
-    this.a.set(h.g.position.x+Math.sin(ang)*d,y,h.g.position.z+Math.cos(ang)*d);lens(w,lerp(30,54,e),T?lerp(27,46,e):undefined);
-    // 물러난 뒤에는 건물 쪽을 올려다봅니다. 카드가 왼쪽 아래(PC)·아래 55%(세로)라 사람은 오른쪽·위쪽에 둡니다.
-    this.b.copy(this.hd);if(T)aim(cam,this.a,this.b,lerp(.02,.12,e),lerp(.5,.3,e));else if((w.app.h||innerHeight)<=460)aim(cam,this.a,this.b,lerp(.48,.44,e),lerp(.06,-.3,e));else aim(cam,this.a,this.b,lerp(.36,.3,e),lerp(.02,-.42,e));
-    if(this.f0)w.campus.fill.intensity=lerp(1.5,4.5,e);this.br.update(dt,cam,this.hd,h.g.rotation.y);}
-  dispose(){this.br.dispose();const c=this.w.camera;for(const k of['fov','hfov'])if(this.keep[k]===undefined)delete c.userData[k];else c.userData[k]=this.keep[k];this.w.app.fit?.(c);if(this.f0){this.w.campus.fill.intensity=this.f0.i;this.w.campus.fill.color.copy(this.f0.c);}}
+  constructor(world){this.w=world;this.t=0;const c=world.campus;this.yaw=c.door.yaw;this.hd=new V3();this.a=new V3();this.br=new Breath(c.scene,14,.3);this.calm=matchMedia('(prefers-reduced-motion:reduce)').matches;this.keep={fov:world.camera.userData.fov,hfov:world.camera.userData.hfov};
+    // 빛: 얼굴 옆 위에서 따뜻한 주광, 건물 쪽 뒤에서 차가운 테두리 빛. 이미 있는 두 빛의 자리와 세기만 바꿉니다
+    const L=c.L;this.f0={i:c.fill.intensity,c:c.fill.color.clone(),s:L.sun.intensity,o:L.off.clone(),d:c.fill.distance,h:L.hemi.intensity};this.car=world.veh?.s9?.g;if(this.car)this.car.visible=false;{const u=this.u=c.snow.material.uniforms;this.s0=[u.b.value,u.z.value,u.F.value,c.sn.k];u.b.value=11;u.z.value=.05;u.F.value=11;c.sn.k=5;}L.hemi.intensity=1.1;c.fill.color.set('#ffe2c2');c.fill.distance=9;c.fill.decay=2;c.fill.intensity=6.2;c.fillAt=new V3();L.sun.intensity=3.1;}
+  update(dt,t){const w=this.w,h=w.hero,c=w.campus,T=upright(w),cam=w.camera,K=COVER[T?'v':(w.app.h||innerHeight)<=460?'l':'p'];this.t+=dt;const s=this.t,m=this.calm?0:1,e=this.calm?1:smooth(0,11,s),Y=this.yaw;
+    const p=c.tw(K.u,K.w),ang=Y+K.a+m*(Math.sin(s*.17)*.035+(1-e)*.05),d=K.d*(1+(1-e)*.16);h.g.position.set(p[0],0,p[1]);h.g.rotation.y=Y+K.a+.52;h.update(dt,{v:0,lean:.035,look:-.42+m*Math.sin(s*.33)*.05});/* 추워서 두 손을 과잠 주머니에 */h.aL.rotation.set(.42,0,.3);h.aR.rotation.set(.42,0,-.3);h.eL.rotation.set(-1.05,0,-.75);h.eR.rotation.set(-1.05,0,.75);if(s>2.4&&!this.sm){this.sm=1;h.face?.('smile',2.6);}
+    const k=w.chunsik;if(k){k.update(dt,0);const q=c.tw(K.u+K.k[0],K.w+K.k[1]);putK(k,q[0],q[1],Y+.3);}
+    headOf(h,this.hd);this.a.set(p[0]+Math.sin(ang)*d,K.y+m*Math.sin(s*.5)*.005,p[1]+Math.cos(ang)*d);lens(w,K.f,T?K.h:undefined);aim(cam,this.a,this.hd,K.nx,K.ny);
+    c.fillAt.set(p[0]+Math.sin(ang-.85)*1.2,2.3,p[1]+Math.cos(ang-.85)*1.2);const r=ang+Math.PI-.75;c.L.off.set(Math.sin(r)*26,21,Math.cos(r)*26);this.br.update(dt,cam,this.hd,h.g.rotation.y-.26);}
+  dispose(){this.br.dispose();const c=this.w.camera;for(const k of['fov','hfov'])if(this.keep[k]===undefined)delete c.userData[k];else c.userData[k]=this.keep[k];this.w.app.fit?.(c);const C=this.w.campus,f=this.f0;C.fill.intensity=f.i;C.fill.color.copy(f.c);C.fill.distance=f.d;C.fill.decay=1.4;C.fillAt=null;C.L.sun.intensity=f.s;C.L.hemi.intensity=f.h;[this.u.b.value,this.u.z.value,this.u.F.value,C.sn.k]=this.s0;if(this.car)this.car.visible=true;C.L.off.copy(f.o);}
 }
 
 // ── 오프닝 ──────────────────────────────────────────────
@@ -51,11 +53,11 @@ export async function intro(world){
   const S={p:new V3(),t:new V3(),n:[0,0],f:50,h:34},D={p:new V3(),t:new V3(),n:[0,0],f:50,h:34,k:2};const shot=(p,t,nx,ny,f,hf,kk=2,cut=false)=>{D.p.copy(p);D.t.copy(t);D.n=[nx,ny];D.f=f;D.h=hf;D.k=kk;if(cut){S.p.copy(p);S.t.copy(t);S.n=[nx,ny];S.f=f;S.h=hf;}};
   const cue=new Cue(world,(dt)=>{h.g.position.set(P.x,0,P.z);h.g.rotation.y=hy;h.update(dt,{v:hv,look,pose});k.update(dt,kv);putK(k,K.x,K.z,ky);headOf(h,hd);br.update(dt,cam,hd,hy+look);
     const e=1-Math.exp(-D.k*dt);S.p.lerp(D.p,e);S.t.lerp(D.t,e);S.n=[lerp(S.n[0],D.n[0],e),lerp(S.n[1],D.n[1],e)];S.f=lerp(S.f,D.f,e);S.h=lerp(S.h,D.h,e);lens(world,Math.round(S.f*50)/50,T()?Math.round(S.h*50)/50:undefined);aim(cam,S.p,S.t,S.n[0],S.n[1]);});
-  const unskip=skipButton(world,cue),clk=document.createElement('div');clk.style.cssText=`position:absolute;left:clamp(18px,5vw,64px);${T()?'bottom:max(9vh,64px)':'top:clamp(26px,9vh,90px)'};color:#f6f3ea;font:400 clamp(64px,13vw,120px)/.95 var(--d);text-shadow:0 3px 24px #000c,0 0 60px #0a141d;opacity:0;pointer-events:none`;clk.innerHTML='18:34<div style="font:600 18px/1.5 var(--b);margin-top:8px">테크노빌딩 앞. 눈 옵니다.</div>';world.app.ui.layer.append(clk);
+  const unskip=skipButton(world,cue),clk=document.createElement('div');clk.style.cssText=`position:absolute;left:clamp(18px,5vw,64px);${T()?'bottom:max(9vh,64px)':'bottom:clamp(22px,8vh,72px)'};color:#f6f3ea;font:400 clamp(64px,13vw,120px)/.95 var(--d);text-shadow:0 3px 24px #000c,0 0 60px #0a141d;opacity:0;pointer-events:none`;clk.innerHTML='18:34<div style="font:600 18px/1.5 var(--b);margin-top:8px">테크노빌딩 앞. 눈 옵니다.</div>';world.app.ui.layer.append(clk);
   let card=null;const lines=(who,t)=>[who,t];const talk=async L=>{h.talkT=L.some(l=>l[0]==='도균')?1:0;await cue.say(L);};
   try{
     // 1. 문에서 나옵니다
-    /* 나오는 사람 앞에서 물러나며 따라갑니다 */const lead=(w,u,cut)=>T()?shot(at(45.35,w+lerp(5.6,3.3,u),lerp(.9,1.05,u)),at(46,w,1.12),0,lerp(.1,.12,u),40,34,5,cut):shot(at(44.9,w+lerp(5.2,3.5,u),lerp(.85,1.1,u)),at(46,w,1.2),lerp(.34,.26,u),lerp(-.02,0,u),40,34,5,cut);lead(.35,0,true);const a=P.clone(),b=at(46,6.4);A.play('door');cue.go(1,u=>clk.style.opacity=u);hv=1.45;
+    /* 나오는 사람 앞에서 물러나며 따라갑니다 */const lead=(w,u,cut)=>T()?shot(at(45.2,w+lerp(4.9,3.1,u),lerp(1.0,1.12,u)),at(46,w,1.2),0,lerp(.2,.22,u),40,lerp(33,31,u),5,cut):shot(at(44.9,w+lerp(5.2,3.5,u),lerp(.85,1.1,u)),at(46,w,1.2),lerp(.34,.26,u),lerp(-.02,0,u),40,34,5,cut);lead(.35,0,true);const a=P.clone(),b=at(46,6.4);A.play('door');cue.go(1,u=>clk.style.opacity=u);hv=1.45;
     await cue.go(4,u=>{P.lerpVectors(a,b,u);lead(lerp(.35,6.4,u),u);if(T()&&u>.7)clk.style.opacity=Math.max(0,1-(u-.7)/.13);});hv=0;cue.go(.6,u=>clk.style.opacity=Math.min(+clk.style.opacity,1-u));
     // 2. 퇴근 선언
     shot(at(45.1,8.35,1.62),b.clone().setY(1.6),T()?0:.14,T()?.24:.16,31,26,2.6);await cue.go(.7);h.face?.('smile',2);await talk([['도균','퇴근하겠습니다.']]);

@@ -86,16 +86,50 @@ let glowT;export function glowTex(){return glowT??=texture(canvas(128,128,(g)=>{
 export function glow(color='#ffcf87',size=3,opacity=.8){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));s.scale.setScalar(size);return s;}
 // 바닥에 까는 빛 얼룩
 export function pool(color='#ffb35c',r=6,opacity=.5){const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),new THREE.MeshBasicMaterial({map:glowTex(),color,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;}
-// 하늘 반구: 위/지평선/아래 색
-export function sky(top='#0c1a2b',hor='#3b5666',bot='#8aa0a8',r=900){const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new THREE.Color(top)},b:{value:new THREE.Color(hor)},c:{value:new THREE.Color(bot)}},
-    vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 a,b,c;varying vec3 p;void main(){float h=normalize(p).y;vec3 k=h>0.?mix(b,a,pow(clamp(h*1.6,0.,1.),.55)):mix(b,c,clamp(-h*3.,0.,1.));gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-  const s=new THREE.Mesh(new THREE.SphereGeometry(r,24,14),m);s.renderOrder=-10;s.frustumCulled=false;s.userData.set=(t,h,b)=>{m.uniforms.a.value.set(t);m.uniforms.b.value.set(h);m.uniforms.c.value.set(b);};return s;}
-// 내리는 눈. box: 카메라를 따라다니는 상자 크기. update(t,카메라위치)
-export function snow(n=1500,box=60,size=.16){const g=new THREE.BufferGeometry(),P=new Float32Array(n*3),S=new Float32Array(n);for(let i=0;i<n;i++){P[i*3]=Math.random()*box;P[i*3+1]=Math.random()*box*.6;P[i*3+2]=Math.random()*box;S[i]=.5+Math.random();}
+// 하늘 반구: 위/지평선/아래 색. city를 주면({tex 무늬, dir 불빛 쪽, color}) 구름에 도시 불빛이 번집니다(캠퍼스 밤)
+export function sky(top='#0c1a2b',hor='#3b5666',bot='#8aa0a8',r=900,city=null){const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new THREE.Color(top)},b:{value:new THREE.Color(hor)},c:{value:new THREE.Color(bot)},...city&&{T:{value:city.tex},D:{value:new THREE.Vector2(...city.dir)},g:{value:new THREE.Color(city.color)},k:{value:1}}},defines:city?{CITY:1}:{},
+    vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform vec3 a,b,c;varying vec3 p;
+#ifdef CITY
+uniform sampler2D T;uniform vec2 D;uniform vec3 g;uniform float k;
+#endif
+void main(){float h=normalize(p).y;vec3 K=h>0.?mix(b,a,pow(clamp(h*1.6,0.,1.),.55)):mix(b,c,clamp(-h*3.,0.,1.));
+#ifdef CITY
+vec3 d=normalize(p);float e=max(d.y,0.),w=dot(d.xz/max(length(d.xz),.001),D)*.5+.5;w*=w;vec2 u=d.xz/(e+.16);float n=texture2D(T,u*.03).r*.62+texture2D(T,u.yx*.083+.4).r*.38,q=smoothstep(.36,.7,n)*smoothstep(.01,.16,e);
+K+=k*(g*(exp(-e*13.)*(.2+.8*w)+q*exp(-e*5.)*(.1+.55*w))+b*q*(.34-.2*e));
+#endif
+gl_FragColor=vec4(K,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#ifdef CITY
+gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;
+#endif
+}`});
+  const s=new THREE.Mesh(new THREE.SphereGeometry(r,24,14),m);s.renderOrder=-10;s.frustumCulled=false;s.userData.set=(t,h,b,k)=>{m.uniforms.a.value.set(t);m.uniforms.b.value.set(h);m.uniforms.c.value.set(b);if(city&&k!==undefined)m.uniforms.k.value=k;};return s;}
+// 내리는 눈. box: 카메라를 따라다니는 상자 크기. update(t,카메라위치). lit({map 빛 그림, rect})을 주면 가로등 아래 눈송이가 따뜻하고 크게 보이고, H(상자를 앞으로 미는 양)와 F(보이는 거리)를 따로 정합니다
+export function snow(n=1500,box=60,size=.16,lit=null){const g=new THREE.BufferGeometry(),P=new Float32Array(n*3),S=new Float32Array(n);for(let i=0;i<n;i++){P[i*3]=Math.random()*box;P[i*3+1]=Math.random()*box*.6;P[i*3+2]=Math.random()*box;S[i]=.5+Math.random();}
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('s',new THREE.BufferAttribute(S,1));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},o:{value:new THREE.Vector3()},b:{value:box},z:{value:size},k:{value:900}},
-    vertexShader:`uniform float t,b,z,k;uniform vec3 o;attribute float s;varying float f;void main(){vec3 B=vec3(b,b*.6,b);vec3 p=position+vec3(sin(t*.6+position.z)*1.2+t*.5,-t*(1.1+s*.9),cos(t*.5+position.x)*1.);p=mod(p-o,B)-B*.5+o;vec4 v=viewMatrix*vec4(p,1.);f=smoothstep(b*.5,b*.25,-v.z)*smoothstep(.6,2.,-v.z);gl_PointSize=clamp(z*s*k/-v.z,1.,14.);gl_Position=projectionMatrix*v;}`,
-    fragmentShader:'varying float f;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(.93,.97,1.,f*smoothstep(.5,.15,d)*.85);}'});
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},o:{value:new THREE.Vector3()},b:{value:box},z:{value:size},k:{value:900},...lit&&{M:{value:lit.map},R:{value:lit.rect},H:{value:new THREE.Vector3()},F:{value:box*.5}}},defines:lit?{LIT:1}:{},
+    vertexShader:`uniform float t,b,z,k;uniform vec3 o;attribute float s;varying float f;
+#ifdef LIT
+uniform sampler2D M;uniform vec4 R;uniform vec3 H;uniform float F;varying float w;
+#else
+#define H 0.
+#define F b*.5
+#endif
+void main(){vec3 B=vec3(b,b*.6,b);vec3 p=position+vec3(sin(t*.6+position.z)*1.2+t*.5,-t*(1.1+s*.9),cos(t*.5+position.x)*1.);p=mod(p-o-H,B)-B*.5+o+H;vec4 v=viewMatrix*vec4(p,1.);f=smoothstep(F,(F)*.5,-v.z)*smoothstep(.6,2.,-v.z);gl_PointSize=clamp(z*s*k/-v.z,1.,14.);gl_Position=projectionMatrix*v;
+#ifdef LIT
+w=texture2D(M,(p.xz-R.xy)*R.zw).r*smoothstep(7.,2.5,p.y);gl_PointSize=min(z*s*k/-v.z*(.82+w*.8),k*.03);f*=.6+w*1.3;
+#endif
+}`,
+    fragmentShader:`varying float f;
+#ifdef LIT
+varying float w;
+#endif
+void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(.93,.97,1.,f*smoothstep(.5,.15,d)*.85);
+#ifdef LIT
+gl_FragColor.rgb=mix(vec3(.74,.84,1.),vec3(1.,.87,.68),min(w*1.6,1.));
+#endif
+}`});
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.userData.update=(t,c,vh)=>{m.uniforms.t.value=t;m.uniforms.o.value.copy(c);if(vh)m.uniforms.k.value=vh*.9;};return p;}
 // 반짝이 조각(획득·충돌 연출). burst(위치,색,개수) → update(dt)
 export class Sparks{constructor(scene,n=160){this.n=n;this.i=0;this.d=Array.from({length:n},()=>({t:0,p:new THREE.Vector3(),v:new THREE.Vector3(),r:0,g:9}));const g=new THREE.BoxGeometry(1,1,1);this.m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:'#fff'}),n);this.m.frustumCulled=false;this.m.setColorAt(0,new THREE.Color('#fff'));scene.add(this.m);for(let i=0;i<n;i++)this.m.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0));}

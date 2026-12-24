@@ -2,9 +2,9 @@
 import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,batch,glow,Beam,back,TAU} from './lib.js';
 const NM=['꼬마전구','선풍기','RC카'];
 export default class extends Micro{
-  async build(){this.limit=32;this.words='전압전류직렬병렬꼬마전구선풍기';this.bg('#ffe88a','#7fc98f',(g,W,H)=>{g.fillStyle='#ffffff38';const s=Math.min(W,H)/5;for(let y=0;y<H+s;y+=s)for(let x=(y/s%2)*s/2;x<W+s;x+=s){g.beginPath();g.arc(x,y,s*.17,0,TAU);g.fill();}});
+  async build(){this.limit=32;this.words='전압전류직렬병렬꼬마전구선풍기';this.rough=.5;this.endAt=()=>({at:[this.DX,.55,this.DZ+.75],dir:[.45,.6,1],w:5.2,h:3.8});this.bg('#ffe88a','#8fcf98',(g,W,H)=>{g.fillStyle='#ffffff38';const s=Math.min(W,H)/5;for(let y=0;y<H+s;y+=s)for(let x=(y/s%2)*s/2;x<W+s;x+=s){g.beginPath();g.arc(x,y,s*.17,0,TAU);g.fill();}});
     this.light({sun:'#fff4d8',i:2.5,at:[-5,11,6],sky:'#fffbe0',ground:'#8fae6a',amb:1.2,r:8});const R=this.R,tl=this.tall,D0=tl?-2.35:-3.1,D1=tl?1.05:1.5,DX=tl?.9:2.75,DZ=tl?2.75:1.4;this.DX=DX;this.DZ=DZ;
-    this.g.add(this.mk(b=>{b.rbox(0,-.25,.2,11.5,.5,9.4,.12,'#e9b47c');for(let i=0;i<7;i++)b.box(0,.003,-3.5+i*1.17,11.2,.006,.03,'#cf965c');b.rbox(-.8,.09,-.4,6.1,.18,4.3,.08,'#f7ead2');b.tor(1.75,.19,-2.1,.16,.05,'#d9c39c',{rx:Math.PI/2});
+    this.g.add(this.mk(b=>{b.rbox(0,-.25,.2,11.5,.5,9.4,.12,'#e9b47c');if(tl){/* 앞으로 늘어진 체크 식탁보와 나무 다리 */for(let i=0;i<8;i++){for(let k=0;k<4;k++)b.box(-4.2+i*1.2,-1.1-k*1.2,4.98,1.19,1.19,.04,(i+k)%2?'#fff3c4':'#f2c64e');b.cyl(-4.2+i*1.2,-5.3,4.98,.6,.6,.04,i%2?'#f2c64e':'#fff3c4',{rx:Math.PI/2,seg:12});}}for(let i=0;i<7;i++)b.box(0,.003,-3.5+i*1.17,11.2,.006,.03,'#cf965c');b.rbox(-.8,.09,-.4,6.1,.18,4.3,.08,'#f7ead2');b.tor(1.75,.19,-2.1,.16,.05,'#d9c39c',{rx:Math.PI/2});
       // 칼, 반 자른 레몬, 바구니
       b.rbox(-4.55,.08,.2,.3,.05,1.7,.02,'#dfe6e8',{ry:.15});b.rbox(-4.42,.1,1.35,.24,.14,.8,.04,'#3a5a4a',{ry:.15});b.sph(-4.3,.22,2.6,.4,'#ffe14a',{sy:.55});b.cyl(-4.3,.3,2.6,.36,.36,.02,'#fff6c0',{seg:16});
       b.cyl(4.6,.4,-2.6,1.05,.78,.8,'#b98350',{seg:16});for(let k=0;k<3;k++)b.tor(4.6,.2+k*.25,-2.6,.86+k*.09,.05,'#9c6a3c',{rx:Math.PI/2,seg:20});for(let i=0;i<9;i++)b.sph(4.6+Math.cos(i*2.4)*.55*(i%3>0),.95+(i%3===0)*.3,-2.6+Math.sin(i*2.4)*.55*(i%3>0),.32,i%4?'#ffe14a':'#ffd21f',{sx:1.25});

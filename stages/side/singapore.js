@@ -3,7 +3,7 @@ import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,lerp,batch,glow,kim,guy,smooth,T
 const EV=[[1.6,'otter','수달 가족입니다','수달이 건넙니다. 브레이크를'],[5.4,'durian','앞차가 두리안을 흘렸습니다','두리안입니다. 핸들을'],[9.4,'rain','스콜입니다','앞이 안 보입니다. 경적이라도'],[13,'sit','그늘막 정류장','거의 다 왔습니다. 마지막으로 한 번만']];
 const EX=['누르고 싶으십니까','지금 잡으시겠습니까','울려 보시겠습니까','눌러 보시겠습니까'];
 export default class extends Micro{
-  async build(){this.limit=16;this.words=EV.flat().join('')+EX.join('');this.bg('#58c7e8','#d6f3e4',(g,W,H)=>{g.fillStyle='#fff';for(const[x,y,r]of[[.14,.17,.05],[.72,.12,.06],[.9,.26,.04],[.4,.24,.035]])for(const[a,b,c]of[[0,0,1],[1,.25,.7],[-1,.3,.65],[.4,-.3,.7]]){g.beginPath();g.arc((x)*W+a*r*W*.6,y*H+b*r*W*.5,c*r*W*.6,0,TAU);g.fill();}});this.c.scene.fog=new THREE.Fog('#bfeef0',26,60);
+  async build(){this.limit=16;this.words=EV.flat().join('')+EX.join('');this.rough=.45;this.bg('#58c7e8','#d6f3e4',(g,W,H)=>{g.fillStyle='#fff';for(const[x,y,r]of[[.14,.17,.05],[.72,.12,.06],[.9,.26,.04],[.4,.24,.035]])for(const[a,b,c]of[[0,0,1],[1,.25,.7],[-1,.3,.65],[.4,-.3,.7]]){g.beginPath();g.arc((x)*W+a*r*W*.6,y*H+b*r*W*.5,c*r*W*.6,0,TAU);g.fill();}});this.c.scene.fog=new THREE.Fog('#bfeef0',26,60);
     this.light({sun:'#fff3cf',i:2.7,at:[7,13,4],sky:'#e4fbff',ground:'#6aa57a',amb:1.35,r:12});const R=this.R;
     this.g.add(this.mk(b=>{b.box(0,-.06,-14,7.6,.1,70,'#4a5560');for(const s of[-1,1]){b.box(s*3.95,.02,-14,.35,.18,70,'#e6e0d0');b.box(s*13,-.02,-14,18,.1,70,'#6fc27a');b.box(s*3.3,.0,-14,.1,.012,70,'#ffd23f');}},{cast:false}));
     this.dash=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.012,1.5),new THREE.MeshBasicMaterial({color:'#fff'}),14);this.g.add(this.dash);this.o3=new THREE.Object3D();

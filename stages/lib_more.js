@@ -43,7 +43,7 @@ export class Bvh{constructor(pos){const n=this.n=pos.length/9,P=this.p=new Float
 }
 // 종이 테두리 캔버스 판. draw는 논리 좌표(w,h)
 export function board(ui,w,hh,css={}){const e=h('div'),c=document.createElement('canvas'),r=Math.min(2,Math.max(1,devicePixelRatio||1));c.width=w*r;c.height=hh*r;Object.assign(c.style,{width:'100%',display:'block'});e.append(c);
-  Object.assign(e.style,{background:'#f6f3ea',padding:'4px',boxShadow:'0 6px 18px #0005'});ui.panel(e,{width:w+8+'px',...css});e.style.pointerEvents='none';const g=c.getContext('2d');g.scale(r,r);return{el:e,c,g,w,h:hh};}
+  Object.assign(e.style,{background:'#0d1a25',padding:'4px',boxShadow:'inset 0 0 0 1.5px #f6f3ea66,0 6px 18px #0005'});ui.panel(e,{width:w+8+'px',...css});e.style.pointerEvents='none';const g=c.getContext('2d');g.scale(r,r);return{el:e,c,g,w,h:hh};}
 // 화면 속 물체 이름표(DOM). set(NDC 위치, 글, 상태)
 export class Tags{constructor(ui){this.ui=ui;this.m=new Map();this.v=new THREE.Vector3();}
   set(k,pos,cam,text,sub,o={}){const A=this.ui.app;let e=this.m.get(k);if(!e){e=h('div');Object.assign(e.style,{position:'absolute',left:0,top:0,padding:'5px 10px',background:'#10202bd9',color:'#f6f3ea',font:'600 14px/1.3 var(--b)',pointerEvents:'none',whiteSpace:'nowrap',borderLeft:'4px solid #f0682e',willChange:'transform'});e.t=h('div');e.s=h('div');e.s.style.cssText='font:500 13px/1.25 var(--m);opacity:.85';e.append(e.t,e.s);this.ui.hud.prepend(e);this.m.set(k,e);}

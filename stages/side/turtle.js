@@ -2,7 +2,7 @@
 import {THREE,PAL,Micro,V3,plate,txt,clamp,damp,batch,glow,canvas,texture,wrap,TAU} from './lib.js';
 const W=8,H=6.6,N=8;
 export default class extends Micro{
-  async build(){this.limit=32;this.bg('#f2b36a','#d9695a',(g,w,h)=>{g.fillStyle='#ffffff22';for(let i=0;i<9;i++){g.beginPath();g.moveTo(w*.5,h*1.05);const a=-Math.PI+i/9*Math.PI;g.lineTo(w*.5+Math.cos(a)*w*2,h*1.05+Math.sin(a)*w*2);g.lineTo(w*.5+Math.cos(a+.17)*w*2,h*1.05+Math.sin(a+.17)*w*2);g.fill();}});this.light({sun:'#fff0d0',i:2.3,at:[-5,11,5],sky:'#fff0e0',ground:'#a05a4a',amb:1.2,r:8});const R=this.R;
+  async build(){this.limit=32;this.rough=.48;this.endAt=()=>({at:[this.tu.position.x*.7,.2,this.tu.position.z*.7],dir:[.35,.7,1],w:5,h:4});this.bg('#f2b36a','#d9695a',(g,w,h)=>{g.fillStyle='#ffffff22';for(let i=0;i<9;i++){g.beginPath();g.moveTo(w*.5,h*1.05);const a=-Math.PI+i/9*Math.PI;g.lineTo(w*.5+Math.cos(a)*w*2,h*1.05+Math.sin(a)*w*2);g.lineTo(w*.5+Math.cos(a+.17)*w*2,h*1.05+Math.sin(a+.17)*w*2);g.fill();}});this.light({sun:'#fff0d0',i:2.3,at:[-5,11,5],sky:'#fff0e0',ground:'#a05a4a',amb:1.2,r:8});const R=this.R;
     // 눕힌 옛날 모니터
     this.g.add(this.mk(b=>{const o=W/2+.75,q=H/2+.75;b.prism([[-o,-q],[o,-q],[o,q],[-o,q]],-1.2,.42,'#e8dcc0',{holes:[[[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]]]});b.prism([[-o-.15,-q-.15],[o+.15,-q-.15],[o+.15,q+.15],[-o-.15,q+.15]],-1.7,-.75,'#d3c5a4');for(let i=0;i<8;i++)b.box(-3.4+i*.32,-.98,q+.16,.14,.3,.05,'#8a7d62');
       b.box(0,-1.9,0,26,.2,20,'#8a4a4a');for(let i=0;i<4;i++)b.cyl(o-.42,.46,-1.9+i*.55,.13,.13,.1,['#d8402f','#3fae6a','#6d6452','#6d6452'][i],{seg:14});b.cyl(o-.42,.5,1.7,.22,.24,.18,'#6d6452',{seg:18});b.box(o-.42,.6,1.62,.05,.03,.2,'#f4ecd8');

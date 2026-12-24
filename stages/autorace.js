@@ -1,8 +1,8 @@
 // 국민대 AutoRace 본선: 도면 치수대로 세운 10 × 6 m 트랙에서 미션 일곱 개를 수행합니다.
-import {tidy} from './lib_hud.js';
+import {stand} from '../world/mates.js';import {tidy} from './lib_hud.js';
 import {Feel,relabel} from './lib_feel.js';
-import {THREE,PAL,batch,mat,vmat,canvas,texture,label,billboard,glow,pool,lights,ChaseCam,Path,Car,Sparks,clamp,lerp,damp,smooth,fmtT,rng,TAU,wrap} from '../core/kit.js';
-import {blendCam,confetti,fonts,fact,say,Pose,alpha,obbHit,obbCircle,limo,limoBody,ghostMat,truss,Crowd,Screen,text,banner,Skids,Puffs} from './lib_drive.js';
+import {THREE,PAL,batch,mat,vmat,canvas,texture,label,billboard,glow,pool,lights,ChaseCam,Path,Car,Sparks,clamp,lerp,damp,smooth,fmtT,rng,TAU,wrap,dampA} from '../core/kit.js';
+import {blendCam,confetti,fonts,fact,say,Pose,alpha,obbHit,obbCircle,limo,limoBody,ghostMat,truss,Crowd,Screen,text,banner,Skids,Puffs,Sheen,Rings,blob} from './lib_drive.js';
 const K=4,PI=Math.PI,X=x=>(x-5)*K,Z=y=>(3-y)*K,TL=180;
 const M=[['M5','방지턱',10,1.55,3],['M6','지그재그',15,9.45,11.45],['M3','보행자',10,11.45,13],['M7','3차선',10,13.5,17.6],['M2','갈림길',10,17.6,20.5],['M8','라바콘',15,22.2,24.7],['M1','신호등',15,26.4,28.8],['M4','T자 주차',15,29.6,99]];
 export const goals=[{id:'cm5',text:'정지선 두 곳 모두 오차 5 cm 안에 서기 (규정 ±5 cm)'},{id:'rc',text:'11월 10일 수동 주행 98.5초보다 빨리 주차까지 끝내기'},{id:'clean',text:'이탈·접촉·재시작 없이 완주 (20일에는 네 번 다 재시작했습니다)'}];
@@ -23,10 +23,10 @@ export default class AutoRace{
     this.path=this.pA;this.sw=this.s0*K;this.s=0;this.sign=R()<.5?'A':'B';this.bay=R.int(0,2);this.green=R.range(2.6,4.2);
     this.build(T,g,deco);this.actors(deco);
     // 상태
-    const c=this.car=new Car({x:X(.9),z:Z(5.58),yaw:PI/2,L:.2*K,maxSteer:.52,steerRate:3.4,acc:0,drag:0,vmax:1*K,vrev:.4*K,grip:99});this.pose=new Pose(c.x,0,c.z,c.yaw);this.t=0;this.intro=2.6;this.iv=new THREE.Vector3(X(0)-6,9.6,Z(-.3));this.il=new THREE.Vector3(X(4.6),0,Z(3.3));this.rx=1;this.ry=5.58;this.dl=this.d1=9;this.e=0;this.mi=0;this.pen=0;this.sc={};this.scSum=0;this.inv=0;this.tilt=0;this.pit=0;this.hop=0;this.off=0;this.on=true;this.stun=0;this.dep=0;this.hits=0;
+    const c=this.car=new Car({x:X(.9),z:Z(5.58),yaw:PI/2,L:.2*K,maxSteer:.52,steerRate:3.4,acc:0,drag:0,vmax:1*K,vrev:.4*K,grip:99});this.pose=new Pose(c.x,0,c.z,c.yaw);this.t=0;this.intro=2.6;this.iv=new THREE.Vector3(X(0)-3,7.2,Z(-.3));this.il=new THREE.Vector3(X(4.6),.6,Z(3.5));this.rx=1;this.ry=5.58;this.dl=this.d1=9;this.e=0;this.mi=0;this.pen=0;this.sc={};this.scSum=0;this.inv=0;this.tilt=0;this.pit=0;this.hop=0;this.off=0;this.on=true;this.stun=0;this.dep=0;this.hits=0;
     this.H=!!this.c.hard;this.fl=new Feel(this.c);this.rs=0;this.rst=this.H?3:99;this.fz={i:0,at:this.H?[4.6,7.9,12.6,15.4,17.9,21.05,24.95,28.95]:[4.6,13.1,21.05],st:0,t:0,cmd:{v:0,x:0}};this.bump={max:0};this.ped={st:0,t:0,hold:0,x:9.98};this.lane={hit:0};this.cone={k:0,w:0};this.lit={st:0,t:0};this.pk={t:0,cam:0};this.end=0;this.vt=0;
     camera.near=.15;camera.userData.fov=54;this.cam=new ChaseCam(camera,{dist:4.4,height:2.5,look:.5,lead:2.2,stiff:6});
-    this.sparks=new Sparks(scene,q.level?160:70);this.skid=new Skids(scene,200);this.puff=new Puffs(scene,16,'#b9c4cc');}
+    this.sparks=new Sparks(scene,q.level?160:70);this.skid=new Skids(scene,200);this.puff=new Puffs(scene,16,'#b9c4cc');this.rg=new Rings(scene,3);}
   // ── 경기장 ──
   build(T,g,R){const {scene,q}=this.c;scene.background=new THREE.Color('#14172e');scene.fog=new THREE.Fog('#14172e',40,110);
     const L=this.L=lights(scene,{mode:'indoor',q,range:13});L.off.set(9,26,8);L.sun.color.set('#f3f0ff');L.sun.intensity=3.3;L.hemi.color.set('#cfd6ff');L.hemi.groundColor.set('#4a4a72');L.hemi.intensity=2.7;
@@ -34,7 +34,7 @@ export default class AutoRace{
     const W=2000,HH=1200,cv=canvas(W,HH,(c)=>{c.fillStyle='#484b53';c.fillRect(0,0,W,HH);const rc=canvas(T.gw,T.gh,(d)=>{const im=d.createImageData(T.gw,T.gh);for(let i=0;i<g.length;i++){im.data[i*4]=58;im.data[i*4+1]=60;im.data[i*4+2]=66;im.data[i*4+3]=g[i]?255:0;}d.putImageData(im,0,0);});
       c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(rc,0,0,W,HH);
       for(let i=0;i<9000;i++){c.fillStyle=`rgba(${R()<.5?'255,255,255':'0,0,0'},${R()*.05})`;c.fillRect(R()*W,R()*HH,1+R()*3,1+R()*2);}
-      for(const[x,y,q]of[[420,300,210],[1500,280,230],[1840,640,260],[1000,820,220],[260,900,240],[1500,960,200]]){const g2=c.createRadialGradient(x,y,10,x,y,q);g2.addColorStop(0,'rgba(104,84,255,.3)');g2.addColorStop(.55,'rgba(84,72,230,.12)');g2.addColorStop(1,'rgba(80,70,220,0)');c.fillStyle=g2;c.fillRect(x-q,y-q,q*2,q*2);}c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2;for(let x=200;x<W;x+=400){c.beginPath();c.moveTo(x,0);c.lineTo(x,HH);c.stroke();}c.beginPath();c.moveTo(0,600);c.lineTo(W,600);c.stroke();
+      for(const[x,y,q]of[[420,300,210],[1500,280,230],[1840,640,260],[1000,820,220],[260,900,240],[1500,960,200]]){const g2=c.createRadialGradient(x,y,10,x,y,q);g2.addColorStop(0,'rgba(104,84,255,.46)');g2.addColorStop(.55,'rgba(84,72,230,.2)');g2.addColorStop(1,'rgba(80,70,220,0)');c.fillStyle=g2;c.fillRect(x-q,y-q,q*2,q*2);}c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2;for(let x=200;x<W;x+=400){c.beginPath();c.moveTo(x,0);c.lineTo(x,HH);c.stroke();}c.beginPath();c.moveTo(0,600);c.lineTo(W,600);c.stroke();
       c.save();c.translate(W*.4,HH*.47);text(c,'AutoRace 2026',0,0,92,'rgba(150,160,255,.14)',{font:'d'});c.restore();});
     const tx=texture(cv,{aniso:8});const pr=new THREE.Mesh(new THREE.PlaneGeometry(10*K,6*K).rotateX(-PI/2),new THREE.MeshLambertMaterial({map:tx}));pr.position.y=.012;pr.receiveShadow=true;scene.add(pr);
     const ln=batch(),nest=(P,col,y)=>{const A=P.filter(p=>p.length>2).map(p=>({p,a:Math.abs(p.reduce((s,v,i)=>{const w=p[(i+1)%p.length];return s+v[0]*w[1]-w[0]*v[1];},0))})).sort((a,b)=>b.a-a.a);const inn=(P,[x,y])=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r;}return r;};
@@ -56,6 +56,8 @@ export default class AutoRace{
     b.box(0,14.2,0,78,.5,58,'#12142a');for(const x of[-15,-5,5,15])truss(b,[x,10.6,-27],[x,10.6,27],.9,'#7d8d98');for(const z of[-9,9])truss(b,[-36,10.5,z],[36,10.5,z],.8,'#71818c');
     const spots=[];for(const z of[-9,9])for(let i=-3;i<=3;i++){const x=i*5+(z>0?1:0);b.cyl(x,9.75,z,.3,.42,.7,'#141b21',{seg:10});e.cyl(x,9.38,z,.36,.36,.05,'#fff4d6',{seg:10});spots.push([x,z]);}
     if(q.level){const cg=new THREE.ConeGeometry(2.6,9.3,20,1,true),cm=new THREE.MeshBasicMaterial({color:'#8f7dff',transparent:true,opacity:.03,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}),im=new THREE.InstancedMesh(cg,cm,spots.length),m=new THREE.Matrix4();spots.forEach(([x,z],i)=>im.setMatrixAt(i,m.makeTranslation(x,4.75,z)));scene.add(im);for(const[x,z]of spots){const s=glow('#ffeecb',2.4,.5);s.position.set(x,9.3,z);scene.add(s);}}
+    // 매트에 비친 무대 조명: 흰빛과 보랏빛(대회장 카메라 화면의 바닥 얼룩)
+    {const l=[];spots.forEach(([x,z],i)=>l.push([x,z,1.5,1.5,i%2?'#ffffff':'#d9cfff']));for(const z of[-26,26])for(let i=-3;i<=3;i++)l.push([i*11,z,8,2,'#5a48ff']);for(const x of[-15,-5,5,15])l.push([x,0,1.2,9,'#4a3ce0']);this.shn=new Sheen(scene,l,{H:9.4,B:[-39,39,-29,29],blur:2.4,op:.5,y:.04});}
     // 심판석(트랙 안쪽)과 대형 시계
     const jx=X(3.55),jz=Z(2.75);b.box(jx,.08,jz,7.4,.16,3.6,'#232848');b.box(jx,.17,jz,7.2,.03,3.4,'#d9e2e6');b.box(jx,.95,jz,5.2,.1,1.1,'#f2f0e8');b.box(jx,.52,jz-.5,5.2,.78,.06,'#16306a');b.box(jx,.52,jz+.5,5.2,.78,.06,'#16306a');for(const s of[-1,1])b.box(jx+s*2.55,.5,jz,.08,.8,1,'#0f1a3c');
     for(const x of[-1.5,1.5]){b.box(jx+x,1.2,jz,.75,.42,.05,'#20262b',{rx:-.2});e.box(jx+x,1.2,jz+.035,.68,.35,.01,'#8fd4e8',{rx:-.2});}b.cyl(jx-.3,1.13,jz+.1,.1,.08,.24,'#fff');b.box(jx+.35,1.02,jz-.1,.5,.04,.35,'#fff');
@@ -86,11 +88,14 @@ export default class AutoRace{
     // 신호등
     const lx=X(3.92),ly=4.43;b.cyl(lx,.05,Z(ly),.34,.4,.1,'#20242a',{seg:18});b.cyl(lx,.9,Z(ly),.07,.07,1.8,'#c9ced2',{seg:10});b.rbox(lx,2.55,Z(ly),.44,1.9,.84,.08,'#0d0f12');b.cyl(lx,3.56,Z(ly),.12,.2,.12,'#0d0f12',{seg:12});for(let i=0;i<3;i++){b.cyl(lx-.24,3.1-i*.55,Z(ly),.25,.25,.12,'#070a0c',{rz:PI/2,seg:16});b.box(lx-.36,3.1-i*.55+.24,Z(ly),.24,.04,.44,'#0d0f12');}
     this.lamps=[];['#ff2f24','#ffc21a','#23f27a'].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.215,20).rotateY(-PI/2),new THREE.MeshBasicMaterial({color:'#222',toneMapped:false}));m.position.set(lx-.31,3.1-i*.55,Z(ly));const s=glow(c,2,0);s.position.copy(m.position);s.position.x-=.1;scene.add(m,s);this.lamps.push({m,s,c:new THREE.Color(c)});});
+    this.lpl=pool('#ff2f24',2.6,0);this.lpl.material.fog=false;this.lpl.position.set(lx-1.7,.05,Z(4.72));scene.add(this.lpl);
     // 광고 모니터(방해물)
     const ax=X(4.3),az=Z(4.12);b.box(ax+.16,1.1,az,.14,2.2,.14,'#39454d');b.box(ax+.16,.05,az,.9,.1,1,'#2a343b');b.rbox(ax+.12,2.35,az,.16,1.78,2.74,.05,'#e9e4ea');this.ad=new Screen(2.55,1.6,400,250);this.ad.m.position.set(ax+.02,2.35,az);this.ad.m.rotation.y=-PI/2;scene.add(this.ad.m);this.adG=glow('#3dff8e',5,.0);this.adG.position.set(ax-.3,2.35,az);scene.add(this.adG);
-    this.stat=b.mesh({});scene.add(this.stat);scene.add(e.mesh({type:'basic',cast:false,receive:false,fog:false}));this.crowd=new Crowd(scene,ppl,R);}
+    this.stat=b.mesh({});scene.add(this.stat);scene.add(e.mesh({type:'basic',cast:false,receive:false,fog:false}));this.crowd=new Crowd(scene,ppl,R);
+    // 본선에 같이 나간 두 사람: 출발선 옆에 서 있습니다
+    this.ms=[stand(0,scene,X(4.4),Z(6)-.42,-.5,{outfit:'fleece',h:.3,shadow:false}),stand(1,scene,X(4.4)+2.6,Z(6)-.42,-.6,{outfit:'fleece',pose:'wave',h:.3,shadow:false})];}
   actors(R){const {scene}=this.c;
-    this.me=limo(K,{accent:'#6dff9a'});scene.add(this.me);const pl=label('AXEL',{h:.2,size:80,color:'#6fe3ff',font:'b',w:700,emissive:true});pl.position.set(0,.1475*K,-.142*K);pl.rotation.set(.52,PI,0,'YXZ');this.me.userData.body.add(pl);this.hl=[];for(const s of[-1,1]){const l=glow('#cfefff',.55,.55);l.position.set(s*.05*K,.05*K,.165*K);this.me.add(l);this.hl.push(l);}
+    this.me=limo(K,{accent:'#6dff9a'});scene.add(this.me);const pl=label('AXEL',{h:.2,size:80,color:'#6fe3ff',font:'b',w:700,emissive:true});pl.position.set(0,.1475*K,-.142*K);pl.rotation.set(-.52,PI,0,'YXZ');this.me.userData.body.add(pl);this.hl=[];for(const s of[-1,1]){const l=glow('#cfefff',.55,.55);l.position.set(s*.05*K,.05*K,.165*K);this.me.add(l);this.hl.push(l);}{const o=blob(1.25,1.75,.85);o.position.y=.045;o.visible=!this.c.q.shadow;this.me.add(o);const h=this.hpl=pool('#cfe2ff',1,.5);h.scale.set(.95,1.7,1);h.position.set(0,.05,1.75);this.me.add(h);}
     // 3차선 로봇 일곱 대
     const A=.42,Mi=.94,B=1.46,up=this.sign==='B',a=up?B:A,c=up?A:B;
     // 앞줄: 답 반대쪽 차선만 비움 → 가운데 → 답 차선
@@ -109,8 +114,8 @@ export default class AutoRace{
     const gb=batch();limoBody(gb,K,{wheels:true});this.gm=new THREE.Mesh(gb.geometry(),ghostMat('#7fe3ff',.26));scene.add(this.gm);this.gl=billboard('11월 10일 수동 주행 98.5초',{h:.34,size:44,bg:'#123a49',color:'#a9ecff',depth:true});scene.add(this.gl);}
   start(){const u=this.c.ui;this.fl.hint('스틱 좌우: 방향 · 큰 단추: 서행과 정지 · 재시작: 1점 내고 차선 가운데로','A/D 방향 · Space 서행과 정지 · Q 재시작(1점). 가속은 자동',7);this.c.audio.play('whoosh');u.objective('노란 선 안쪽을 따라 출발하십시오');say(u,'춘식','트랙 안에서 미션 일곱 개와 주차입니다. 100점 만점, 선을 밟으면 1점씩 깎입니다.',5);fact(u,'트랙은 대회 도면에서 읽은 10 × 6 m 치수 그대로입니다. 제한 시간 10분은 게임에서 3분으로 줄였습니다.','기록',9);}
   // ── 규칙 ──
-  award(i,p,msg){const m=M[i];if(this.sc[m[0]]!==undefined)return;p=clamp(Math.round(p),0,m[2]);this.sc[m[0]]=p;this.scSum+=p;const u=this.c.ui,f=p===m[2];this.cb=f?(this.cb||0)+1:0;if(f&&this.cb>1)u.stat('x','연속 만점',this.cb,{tone:'good'});else u.stat('x',null);u.toast(`${m[1]} ${p} / ${m[2]}점${msg?' · '+msg:''}`,f?'good':p?'':'bad',2.4);this.c.audio.play(p?f?'good':'beep':'bad');this.crowd.cheer(f?1:p?.5:.1);if(f)this.sparks.burst(this.me.position.clone().setY(1.2),'#7dffb8',12+this.cb*8,{v:4});}
-  minus(why,n=1){if(this.inv>0)return false;this.inv=this.H?1.6:2.6;this.pen+=n;this.c.ui.toast(`${why} −${n}`,'bad');this.c.audio.play('hit');this.cam.shake=1.4;return true;}
+  award(i,p,msg){const m=M[i];if(this.sc[m[0]]!==undefined)return;p=clamp(Math.round(p),0,m[2]);this.sc[m[0]]=p;this.scSum+=p;const u=this.c.ui,f=p===m[2];this.cb=f?(this.cb||0)+1:0;if(f&&this.cb>1)u.stat('x','연속 만점',this.cb,{tone:'good'});else u.stat('x',null);u.toast(`${m[1]} ${p} / ${m[2]}점${msg?' · '+msg:''}`,f?'good':p?'':'bad',2.4);this.c.audio.play(p?f?'good':'beep':'bad');this.crowd.cheer(f?1:p?.5:.1);if(f)this.sparks.burst(this.me.position.clone().setY(1.2),'#7dffb8',12+this.cb*8,{v:4});this.rg.add(this.car.x,.06,this.car.z,f?'#5dffa8':p?'#ffd24a':'#ff4a30',{r:f?3.4:2.2,T:.75,op:1});}
+  minus(why,n=1){if(this.inv>0)return false;this.inv=this.H?1.6:2.6;this.pen+=n;this.c.ui.toast(`${why} −${n}`,'bad');this.c.audio.play('hit');this.cam.shake=1.4;this.rg.add(this.car.x,.06,this.car.z,'#ff4a30',{r:2,T:.45,op:1});return true;}
   // 재시작 규칙은 하나: 1점을 내고 차선 가운데(주차 구간에서는 칸 앞)로 돌아가며, 끊긴 명령도 이어집니다.
   // 직접 누른 것과 갇혀서 저절로 되는 것을 같이 셉니다. 실전에서는 모두 합쳐 세 번이고, 그다음은 없습니다
   restart(why){if(this.rst<=0){this.c.finish({clear:false,why:'재시작 세 번을 다 쓴 뒤에 또 갇혔습니다.',stats:this.table()});return;}this.rst--;const z=this.fz;if(z.st){z.st=0;z.i++;}z.g=this.t;const c=this.car,pk=this.s>29.3,p=pk?{x:X(5.4),z:Z(4.84),yaw:PI/2}:{...this.path.at(this.sw)};
@@ -128,7 +133,7 @@ export default class AutoRace{
     if(gx===null)return c.pursue(this.path,this.sw,ld);const dx=gx-c.x,dz=gz-c.z,a=wrap(c.yaw-Math.atan2(dx,dz)),l=Math.hypot(dx,dz)||1e-6;return clamp(Math.atan2(2*c.L*Math.sin(a),l)/c.maxSteer,-1,1);}
   // 뒤로 넣을 때의 조향: 오른쪽으로 끝까지 꺾었다가 칸과 나란해지면 풉니다
   back_(){const c=this.car,ax=c.x/K+5,e=wrap(c.yaw-PI);return Math.abs(e)>.14?1:clamp(-e*3.2-(ax-this.bz.x)*5,-1,1);}
-  step(dt,i){const u=this.c.ui,A=this.c.audio,c=this.car;this.fl.tick(dt);if(this.intro>0){this.intro-=dt;if(this.intro<=0){u.toast('출발','big',1);A.play('beep',{m:96,d:.3});}else if(this.intro<1&&!this.ib){this.ib=1;A.play('beep');}return;}this.t+=dt;this.inv-=dt;this.stun-=dt;
+  step(dt,i){const u=this.c.ui,A=this.c.audio,c=this.car;this.fl.tick(dt);if(this.intro>0){this.intro-=dt;if(this.intro<=0){u.toast('출발','big',1);A.play('beep',{m:96,d:.3});}else if(this.intro<1&&!this.ib){this.ib=1;A.play('beep');}return;}this.t+=dt;this.inv-=dt;this.stun-=dt;if(this.t>6.2&&!this.fm){this.fm=1;say(u,'춘식','본선에는 세 분이 나오셨습니다. 도균, 서채현, 조설아.',4);}
     // 가속은 자동, 스틱은 좌우만, 단추 하나가 자리마다 서행·정지·후진이 됩니다
     const s=this.s,H=this.H,hold=i.a||i.y<-.3,P=this.ped,l=this.lit,pk=s>29.3;let v=this.cruise(s),x,rev=0,snap=0;
     const stopD=P.st===1||P.st===2||P.st===0&&s>10.6&&s<13?this.dl:l.st===1||l.st===0&&s>25.5&&s<29?this.d1:null;
@@ -200,7 +205,7 @@ export default class AutoRace{
     if(s>24.5&&s<27&&this.sc.M8===undefined)this.award(5,15-this.cone.k*3-this.cone.w*3,this.cone.k||this.cone.w?`접촉 ${this.cone.k} · 방향 ${this.cone.w}`:'네 개 모두 통과');
     // M1: 정지선 x=3.20
     const l=this.lit;this.d1=3.2-(rx+fr);if(s>25.5&&s<30){const d=this.d1;if(l.st===0&&d<1.35){l.st=1;l.t=0;l.w=0;say(u,'춘식','옆 화면은 광고입니다. 신호등만 보십시오.',3.2);}
-      if(l.st===1){if(d<(this.H?-.05:-.14)){l.st=3;this.award(6,0,'빨간불에 지나갔습니다');A.play('horn');u.flash('#ff2a18',.35);}else{if(vr<.02&&d<(this.H?.5:.8))l.w+=dt;if(l.w>this.green){l.st=2;l.t=0;l.d=d;A.play('lift');}}}
+      if(l.st===1){if(d<(this.H?-.05:-.14)){l.st=3;this.award(6,0,'빨간불에 지나갔습니다');A.play('horn');u.flash('#ff2a18',.35);}else{if(vr<.02&&d<(this.H?.5:.8))l.w+=dt;if(l.w>this.green){l.st=2;l.t=0;l.d=d;A.play('lift');this.rg.add(X(3.55),.06,Z(4.72),'#23f27a',{r:5,T:1.1,op:1});}}}
       else if(l.st===2){l.t+=dt;if(d<-.05){l.st=3;const f=l.t<4;this.award(6,this.H&&l.d>.05?0:(f?15:12)-(l.d>.3?2:0),f?'':'출발이 늦었습니다');}}}
     // M4
     const P=this.pk;P.cam=clamp(P.cam+(s>29.3?dt*1.6:-dt*2));if(s>29.3&&!P.say){P.say=1;say(u,'춘식',this.c.touch?'칸을 지나면 후진을 누른 채 오른쪽으로 꺾으십시오. 노란 점이 예상 궤적입니다.':'칸을 지나면 Space를 누른 채 D로 꺾으십시오. 노란 점이 예상 궤적입니다.',5);}
@@ -223,7 +228,7 @@ export default class AutoRace{
     if(!this.rv&&(Math.abs(c.v)>.02*K&&ax<xs-(this.H?.03:.02)||ax<xs-.04)){put(this.ap||0);if(this.H&&ax>xs-.05)o.a=1;return o;}
     const e=wrap(c.yaw-PI);if(!this.pq){o.x=1;if((this.bq=(this.bq||0)+dt)>.35){this.pq=1;this.bq=0;}else return o;}o.a=az>B.y-.08?1:0;if(this.H)o.x=Feel.inv(Math.abs(e)>.12?1:clamp(-e*3.2-(ax-B.x)*5,-1,1));else o.x=Math.abs(e)>.3?1:0;return o;}
   // ── 그리기 ──
-  frame(dt,time){if(this.c.ui._b!==undefined)tidy(this.c.ui);const c=this.car,p=this.pose.at(alpha(this.c.app)),me=this.me,A=this.c.audio,vr=c.v/K;const dd=c.v*dt;
+  frame(dt,time){if(this.c.ui._b!==undefined)tidy(this.c.ui);const c=this.car,p=this.pose.at(alpha(this.c.app)),me=this.me,A=this.c.audio,vr=c.v/K;const dd=c.v*dt;for(const m of this.ms){const x=c.x-m.g.position.x,z=c.z-m.g.position.z;if(x*x+z*z<900){m.g.rotation.y=dampA(m.g.rotation.y,Math.atan2(x,z),4,dt);m.update(dt,{pose:m.do});}}
     this.hop=Math.max(0,this.hop-dt);const br=this.rx-this.bx,f=(o)=>{const d=(br+o)/.05;return Math.abs(d)<1&&this.ry>5?(1-d*d)*.115:0;};const hf=f(.1),hr=f(-.1),hp=this.hop?Math.sin(this.hop/.4*PI)*.35:0;
     me.position.set(p.p.x,(hf+hr)/2+hp,p.p.z);me.rotation.set(0,p.yaw,0);const B=me.userData.body;const ac=(c.v-(this.pv??0))/Math.max(dt,1e-3);this.pv=c.v;this.pit=damp(this.pit,clamp(-ac*.012,-.05,.05),9,dt);this.tilt=damp(this.tilt,clamp((c.w||0)*c.v*.012,-.09,.09),8,dt);B.rotation.set(this.pit-Math.atan2(hf-hr,.2*K),0,this.tilt);me.userData.spin(dd,c.steer);me.visible=!(this.inv>0&&this.inv<1.5&&Math.floor(time*14)%2);
     // 이동 로봇·콘·인형·차단봉
@@ -232,7 +237,7 @@ export default class AutoRace{
     // 정지선 거리 표시
     const s=this.s;let rl=0;if(s>10.6&&this.ped.st<2&&this.dl>.0&&s<13){rl=this.dl;this.ray.position.set(X(9.58),.05,Z(2.5+rl/2));this.ray.scale.set(.5*K*.9,1,rl*K);}else if(s>25.6&&this.lit.st<2&&this.d1>0){rl=this.d1;this.ray.position.set(X(3.2-rl/2),.05,Z(4.84));this.ray.scale.set(rl*K,1,.5*K*.9);}this.ray.visible=rl>0&&rl<1.1;this.ray.material.color.set(rl<.05?'#4dffa0':rl<.2?'#ffd24a':'#ff5a3c');
     // 신호등과 광고
-    const st=this.lit.st,on=st>=2?2:0;this.lamps.forEach((l,i)=>{l.m.material.color.copy(l.c).multiplyScalar(i===on?1:.1);l.s.material.opacity=i===on?.75:0;});const ph=Math.floor(time*3.2);this.ad.draw((g,W,H)=>{const k=ph%4;g.fillStyle=k%2?'#19e06a':'#0a7d3c';g.fillRect(0,0,W,H);g.fillStyle=k%2?'#eaffef':'#19e06a';g.beginPath();g.arc(W*.24,H*.42,W*.16,0,TAU);g.fill();g.fillStyle='#2b1a10';g.fillRect(W*.232,H*.09,W*.016,H*.1);text(g,k<2?'지금 출발!':'초록 사과',W*.68,H*.33,W*.115,'#fff',{font:'d'});text(g,'사과 한 봉지',W*.68,H*.55,W*.07,'#f3ffe9');g.fillStyle='#fff';g.fillRect(0,H*.76,W,H*.24);text(g,'광고 · 신호가 아닙니다',W/2,H*.885,W*.075,'#0a7d3c');},ph);this.adG.material.opacity=.22+.2*(ph%2);
+    const st=this.lit.st,on=st>=2?2:0;this.lamps.forEach((l,i)=>{l.m.material.color.copy(l.c).multiplyScalar(i===on?1:.1);l.s.material.opacity=i===on?.75:0;});this.lpl.material.color.set(on?'#23f27a':'#ff2f24');this.lpl.material.opacity=smooth(24.5,26.5,s)*(on?.75:.55+.12*Math.sin(time*5));this.lpl.visible=this.lpl.material.opacity>.01;const ph=Math.floor(time*3.2);this.ad.draw((g,W,H)=>{const k=ph%4;g.fillStyle=k%2?'#19e06a':'#0a7d3c';g.fillRect(0,0,W,H);g.fillStyle=k%2?'#eaffef':'#19e06a';g.beginPath();g.arc(W*.24,H*.42,W*.16,0,TAU);g.fill();g.fillStyle='#2b1a10';g.fillRect(W*.232,H*.09,W*.016,H*.1);text(g,k<2?'지금 출발!':'초록 사과',W*.68,H*.33,W*.115,'#fff',{font:'d'});text(g,'사과 한 봉지',W*.68,H*.55,W*.07,'#f3ffe9');g.fillStyle='#fff';g.fillRect(0,H*.76,W,H*.24);text(g,'광고 · 신호가 아닙니다',W/2,H*.885,W*.075,'#0a7d3c');},ph);this.adG.material.opacity=.22+.2*(ph%2);
     this.sgn.draw((g,W)=>{g.clearRect(0,0,W,W);this.rnd(g,W,'#2f7fd0');const w=this.told?this.sign:null;if(!w){text(g,'A / B',W/2,W*.53,W*.26,'#cfe4fb');return;}const a=w==='A'?-1:1,x=v=>W*(.5+a*v);text(g,w,x(.14),W*.66,W*.4,'#fff',{font:'b',w:700});g.strokeStyle=g.fillStyle='#fff';g.lineWidth=W*.085;g.lineJoin='miter';g.beginPath();g.moveTo(x(-.2),W*.8);g.lineTo(x(-.2),W*.33);g.lineTo(x(.1),W*.33);g.stroke();g.beginPath();g.moveTo(x(.08),W*.19);g.lineTo(x(.3),W*.33);g.lineTo(x(.08),W*.47);g.fill();},this.told?1:0);
     // 시계와 전광판
     const tk=Math.floor(this.t*(this.c.q.level?4:2)),sc=Math.max(0,this.scSum-this.pen);if(tk!==this.tk){this.tk=tk;const left=Math.max(0,TL-this.t);this.scr.draw((g,W,H)=>{g.fillStyle='#0a0f13';g.fillRect(0,0,W,H);text(g,fmtT(left),W/2,H*.4,92,left<30?'#ff5a3c':'#ffd24a',{font:'m',w:600});text(g,`${sc}점`,W/2,H*.8,46,'#8fe6ff',{font:'m',w:600});});
@@ -242,8 +247,8 @@ export default class AutoRace{
     // 주차 보조
     const P=this.pk;this.dots.visible=P.cam>.3&&!this.end;this.bayG.visible=s>28&&!P.in;this.bayG.position.y=1.8+Math.sin(time*4)*.12;this.bayM.material.opacity=P.in?.6:.2+.12*Math.sin(time*5);if(this.dots.visible){const dir=c.v<-.01||this.lastR?-1:1;if(Math.abs(c.v)>.02)this.lastR=c.v<0;const m=new THREE.Matrix4();let x=c.x,z=c.z,y=c.yaw;const w=Math.tan(c.steer)/c.L;for(let k=0;k<14;k++){for(let j=0;j<4;j++){y-=w*.045*dir;x+=Math.sin(y)*.045*dir;z+=Math.cos(y)*.045*dir;}for(const sd of[-1,1])this.dots.setMatrixAt(k*2+(sd>0?1:0),m.makeTranslation(x+Math.cos(y)*sd*.36,.045,z-Math.sin(y)*sd*.36));}this.dots.instanceMatrix.needsUpdate=true;}
     // 카메라
-    const o=this.cam.o,k=smooth(0,1,P.cam),ln=smooth(12.6,13.6,s)*(1-smooth(19.6,20.6,s));o.dist=lerp(lerp(4.3,4.9,ln),3.9,k);o.height=lerp(lerp(2.35,3.3,ln),7.4,k);o.lead=lerp(lerp(2.4,3.1,ln),1.1,k);o.look=lerp(.5,.1,k);o.stiff=5.5;this.cam.update(dt,p.p,lerp(0,1,k)>.5?PI/2:p.yaw);{const G=this.intro>0?smooth(0,1.7,this.intro):0;blendCam(this.c.camera,this.iv,this.il,G);}this.L.follow(p.p);
-    if(this.fz.st&&Math.floor(time*10)%2)for(const l of this.hl)l.material.color.set('#ff4a30');else for(const l of this.hl)l.material.color.set('#cfefff');
+    const o=this.cam.o,k=smooth(0,1,P.cam),ln=smooth(12.6,13.6,s)*(1-smooth(19.6,20.6,s));const tl=innerWidth<innerHeight;o.dist=lerp(lerp(tl?3.75:4.3,4.9,ln),3.9,k);o.height=lerp(lerp(tl?2.2:2.35,3.3,ln),7.4,k);o.lead=lerp(lerp(2.4,3.1,ln),1.1,k);o.look=lerp(.5,.1,k);o.stiff=5.5;this.cam.update(dt,p.p,lerp(0,1,k)>.5?PI/2:p.yaw);{this.shn.update(this.c.camera);this.rg.update(dt);const G=this.intro>0?smooth(0,1.7,this.intro):0;blendCam(this.c.camera,this.iv,this.il,G);}this.L.follow(p.p);
+    if(this.fz.st&&Math.floor(time*10)%2)for(const l of this.hl)l.material.color.set('#ff4a30');else for(const l of this.hl)l.material.color.set('#cfefff');this.hpl.material.color.set(this.fz.st===2?'#ff4a30':'#cfe2ff');this.hpl.material.opacity=this.fz.st===2?.35+.35*Math.sin(time*22):.5;
     if(this.fz.st===2&&Math.random()<.4)this.sparks.burst(me.position.clone().setY(.8),'#ff7a5a',1,{v:2,size:.05});
     if(Math.abs(c.v)>2.6&&Math.abs(c.steer)>.2&&(this.sk=(this.sk||0)+Math.abs(dd))>.12){this.sk=0;for(const sd of[-1,1])this.skid.add(p.p.x+Math.cos(p.yaw)*sd*.37,.034,p.p.z-Math.sin(p.yaw)*sd*.37,p.yaw,.1,.16);}
     this.crowd.update(dt,time);this.sparks.update(dt);this.puff.update(dt);A.loop('motor',{m:45+Math.abs(vr)*22,v:Math.min(.05,Math.abs(vr)*.09),type:'square',cut:900+Math.abs(vr)*900});A.loop('hall',{m:30,v:.008,cut:200});}

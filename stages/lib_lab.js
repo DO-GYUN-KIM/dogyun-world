@@ -25,7 +25,7 @@ export function xrayAt(meshes,cam,ren,p,margin=2){_p.copy(p).applyMatrix4(cam.ma
 export const COL={};export const rgb=c=>COL[c]??=(()=>{const k=new THREE.Color(c);return[k.r,k.g,k.b];})();
 // 종이색 테두리의 캔버스 패널. draw(g,w,h)는 논리 좌표로 그립니다.
 export function board(ui,w,hh,css={},cls=''){const e=h('div',cls),c=document.createElement('canvas'),r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=hh*r;Object.assign(c.style,{width:'100%',display:'block'});e.append(c);
-  Object.assign(e.style,{background:'#f6f3ea',padding:'4px',boxShadow:'0 6px 18px #0005',pointerEvents:'none'});ui.panel(e,{width:w+8+'px',...css});e.style.pointerEvents='none';const g=c.getContext('2d');g.scale(r,r);return{el:e,c,g,w,h:hh};}
+  Object.assign(e.style,{background:'#0d1a25',padding:'4px',boxShadow:'inset 0 0 0 1.5px #f6f3ea66,0 6px 18px #0005',pointerEvents:'none'});ui.panel(e,{width:w+8+'px',...css});e.style.pointerEvents='none';const g=c.getContext('2d');g.scale(r,r);return{el:e,c,g,w,h:hh};}
 // 주인공을 장면 크기에 맞춰 세웁니다. 캠퍼스에서 걷는 그 모델 그대로이고, 팔다리는 장면이 직접 움직입니다. 앞은 +z.
 export function hero(data,{s=1,outfit='coat',sit=false}={}){const h=new Hero(data,{outfit}),root=new THREE.Group(),body=new THREE.Group();h.g.scale.setScalar(s);body.add(h.g);root.add(body);
   h.eL.rotation.x=h.eR.rotation.x=-.25;h.aL.rotation.z=.12;h.aR.rotation.z=-.12;if(sit){h.hip.position.y=.5;h.lL.rotation.x=h.lR.rotation.x=-1.5;h.kL.rotation.x=h.kR.rotation.x=1.35;h.eL.rotation.x=h.eR.rotation.x=-.5;}

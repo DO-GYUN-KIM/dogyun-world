@@ -84,11 +84,11 @@ const coreSpawn=(S,n=2)=>({elev:{x:n===1?17.2:18.4,z:-4.35,yaw:-PI/2},stairUp:{x
 const elevSpot={id:'elev',x:19.1,z:-4.35,r:1.35,label:'승강기',act:{elev:true}};
 // 끝 창(가로 난간)
 function endWindow(S,x,face){const H=S.H;S.glass(x,-CZ,x,CZ,0,H,{cols:2,rowAt:[0,.95,1.75,H],frame:'#9aa2a5',col:'#0f1a28',m:.07});for(const y of[.45,.7,.95])S.b.rod([x-face*.12,y,-CZ],[x-face*.12,y,CZ],.018,'#c3c8ca',6);S.outside(...(face>0?[x+14,-14,x+14,14]:[x-14,14,x-14,-14]),-9,11,.3);}
-const corLamps=(S,x0,x1,{step=2.4,i=.9,off=()=>false,col='#fffaf0',hall=true,z0=-CZ-.1,z1=CZ+.1}={})=>{for(let x=x0;x<=x1;x+=step){const h=hall&&x>HX0-2&&x<HX1+2;S.panel(x,0,{i,col,on:!off(x),clip:[-99,h?HZ:z0,99,z1]});}};
+const corLamps=(S,x0,x1,{step=2.4,i=.9,off=()=>false,col='#fffaf0',hall=true,z0=-CZ-.1,z1=CZ+.1}={})=>{for(let x=x0;x<=x1;x+=step){const h=hall&&x>HX0-2&&x<HX1+2;S.panel(x,0,{i,col,on:!off(x),clip:[-99,h?HZ:z0,99,z1]});const n=Math.round((x-x0)/step);if(n%3===1&&x+1.2<x1)S.disc(x+1.2,.12);else if(n%3===2&&x+1.2<x1)S.smoke(x+1.2,-.1);}};
 const toilet=(S,x,t)=>{const z=CZ;S.floor(null,x-.7,z,x+.7,z+2,{gl:.4,walk:true,col:'#cfd2d0'});for(let i=0;i<7;i++)for(let j=0;j<10;j++)if((i+j)%2)S.b.quad(x-.6+i*.2,.004,z+.1+j*.2,.2,.2,'#1d1f22');S.wall(x+.7,z+.16,x+.7,z+2,{h:2.4,skirt:null,map:false,col:'#e9e4e6'});S.wall(x+.7,z+2,x-.7,z+2,{h:2.4,skirt:null,map:false,col:'#efe3e8'});S.wall(x-.7,z+2,x-.7,z+.16,{h:2.4,skirt:null,map:false,col:'#e9e4e6'});S.ceil(x-.7,z,x+.7,z+2,{y:2.4});S.light(x,2.3,z+1.1,{i:.8,R:3,clip:[x-.8,z-.05,x+.8,z+2.1],nr:1});S.b.gl=.5;for(const s of[-1,1])S.b.box(x+s*.74,1.2,z-.01,.12,2.4,.08,'#aeb4b6');S.b.box(x,2.42,z-.01,1.6,.1,.08,'#aeb4b6');S.b.gl=0;blade(S,'S',x+1.0,t);for(const q of[-1,1])S.solids.box(x+q*.5,z+.08,.4,.1,0,LEAF);/* 카메라가 문틀 바로 옆으로 들어가지 않게, 가운데는 비웁니다 */};
 // ── 3·4·5층 ──
-function upper(app,n){const dim=n===5,warm=n===4;const S=new Space(app,{H:2.6,bounds:n===3?[-34,-12,32,9]:[-34,-12,32,6],amb:n===5?[.07,.098,.152]:n===4?[.19,.158,.112]:[.2,.205,.21]});const H=S.H,lab=n===3;
-  S.floor('vinyl',W0,-CZ,E1,CZ,{gl:.9,col:n===4?'#f3e8da':n===5?'#dde4ee':'#eceff0',k:lab?1.06:1});S.ceil(W0,-CZ,E1,CZ,{col:'#e2e2de'});
+function upper(app,n){const dim=n===5,warm=n===4;const S=new Space(app,{H:2.6,bounds:n===3?[-34,-12,32,9]:[-34,-12,32,6],amb:n===5?[.07,.098,.152]:n===4?[.19,.168,.136]:[.2,.205,.21]});const H=S.H,lab=n===3;
+  S.floor('vinyl',W0,-CZ,E1,CZ,{gl:.9,col:n===4?'#f3e8da':n===5?'#dde4ee':'#eceff0',k:lab?1.06:1.18});S.ceil(W0,-CZ,E1,CZ,{col:'#e2e2de',step:1.2});
   const no=lab?[{a:-13.2,b:-12.1}]:[];const wall={h:H,gl:.55,col:n===4?'#ece6d8':n===5?'#e3e8ec':'#eceee4'};
   S.wall(W0,-CZ,HX0,-CZ,{...wall,open:no});S.wall(HX1,-CZ,E1,-CZ,wall);
   const T=lab?[[-19.9,'화장실'],[-14.5,'화장실']]:n===4?[[-17.5,'화장실']]:[[-12,'화장실']];
@@ -97,9 +97,10 @@ function upper(app,n){const dim=n===5,warm=n===4;const S=new Space(app,{H:2.6,bo
   core(S,n,{dark:dim});endWindow(S,E1,1);S.solids.wall([E1,-CZ],[E1,CZ],.2);
   S.wall(W0,CZ,W0,-CZ,{...wall});S.put(W0,0,PI/2,P.door(S,{w:1.3,leaf:'#8f979b',arm:true}),{w:0});exitSign(S,W0+.1,0,PI/2,2.34);
   exitSign(S,12,0);
-  corLamps(S,-31.8,30.6,{i:n===3?.9:n===4?.92:.8,col:n===4?'#ffd79c':n===5?'#cfe2ff':'#fbfcff',off:x=>n===5?Math.round((x+31.8)/2.4)%3!==0:n===4?Math.round((x+31.8)/2.4)%7===4:Math.round((x+31.8)/2.4)%9===7});
+  corLamps(S,-31.8,30.6,{i:n===3?.9:n===4?.92:.8,col:n===4?'#ffe3bb':n===5?'#cfe2ff':'#fbfcff',off:x=>n===5?Math.round((x+31.8)/2.4)%3!==0:n===4?Math.round((x+31.8)/2.4)%7===4:Math.round((x+31.8)/2.4)%9===7});
   // 붉은 소방 배관
   S.put(HX1+.18,-CZ+.07,0,P.pipe(H),{w:0});S.b.box(HX1+.6,H-.12,-CZ+.07,.9,.08,.08,'#c4311f');S.b.box(HX1+1.05,1.3,-CZ+.07,.05,2.6,.05,'#c4311f');
+  for(const x of[HX1+.75,HX1+1.95]){S.b.box(x,H-.006,-.62,.34,.014,.3,'#c9cbc6');S.b.box(x,H-.014,-.62,.27,.012,.23,'#1a1c1e');}S.disc((HX0+HX1)/2+.2,-4.9);
   if(gx){// 유리벽 방
     const z=CZ+3.4;S.glass(gx[0],CZ+.05,gx[1],CZ+.05,0,H,{cols:5,rowAt:[0,1.05,2.1,H],frame:'#a9b1b2',col:'#2f5f50',dep:.12,m:.075});S.b.box(gx[0]+1.6,1.1,CZ-.06,.05,.9,.05,'#b9854e');S.floor('lab',gx[0],CZ,gx[1],z,{gl:.4,walk:false});S.wall(gx[1],CZ+.1,gx[1],z,{...wall,map:false,solid:false});S.wall(gx[1],z,gx[0],z,{...wall,map:false,solid:false});S.wall(gx[0],z,gx[0],CZ+.1,{...wall,map:false,solid:false});S.ceil(gx[0],CZ,gx[1],z);S.light((gx[0]+gx[1])/2,2.7,CZ+1.8,{i:lab?.42:.9,R:6,clip:[gx[0],CZ,gx[1],z],col:lab?'#d6f0e4':'#ffe6bd'});
     const c=(gx[0]+gx[1])/2;S.put(c,CZ+2,0,P.desk(2.6,{top:'#cdb08a'}),{w:0});S.blob(c,CZ+2,3,1.2);for(const k of[-.8,.2,1]){S.put(c+k,CZ+1.25,PI+.2*k,P.chair('#8fa04a','#a5b85a'),{w:0});}S.put(c-.5,CZ+2.05,PI,P.monitor(S,'code'),{y:.735,w:0});S.put(gx[1]-.6,z-.35,PI,P.shelf(1.1,n+3),{w:0});}
@@ -155,7 +156,7 @@ function labLive(S){const L=batch();L.box(0,0,0,.004,.004,2.6,'#ff2a4a');const m
 // 유리문(스테인리스 틀). z 고정, 앞은 양쪽
 function glassDoorsZ(S,x0,x1,z,{y=0,h=2.4,leaves=4,open=[],col='#1d5a4c',H,band='#7d1f22'}={}){const w=(x1-x0)/leaves,b=S.b;for(let i=0;i<leaves;i++){const a=x0+w*i,c=a+w/2,o=open.includes(i);S.b.box(c,y+h+.04,z,w,.08,.12,'#b3b8ba');if(o){const dir=i%2?1:-1;S.b.gl=.4;const px=dir>0?a+w-.03:a+.03;b.box(px,y+h/2,z-.45,.05,h,.06,'#c3c8ca');b.box(px,y+h/2,z-.88,.05,h,.06,'#c3c8ca');b.box(px,y+.05,z-.45,.05,.1,.9,'#c3c8ca');b.box(px,y+h-.04,z-.45,.05,.08,.9,'#c3c8ca');S.g.box(px,y+h/2,z-.45,.012,h,.84,col);S.solids.box(px,z-.45,.08,.9);S.b.gl=0;}else{S.glass(a+.02,z,a+w-.02,z,y,y+h,{cols:1,rowAt:[y,y+h],m:.06,frame:'#c3c8ca',col,H,dep:.07,gl:1.0});b.box(c,y+1.05,z-.06,w-.12,.1,.02,'#1a1c1e');b.box(c,y+.985,z-.06,w-.12,.025,.022,band);b.rod([c-w*.3,y+1.0,z+.08],[c+w*.3,y+1.0,z+.08],.016,'#d6d9da',6);}}}
 // ── 1층 ──
-function f1(app){const S=new Space(app,{H:2.6,bounds:[-34,-12,32,10],amb:[.21,.205,.195]});const H=2.6,LX0=9.87,LX1=21.5,LZ=7.15,HL=3.6,HV=6.6,b=S.b,VZ=3.4,PZ=5.7,PA=15.75,PB=19.7;
+function f1(app){const S=new Space(app,{H:2.6,bounds:[-34,-12,32,10],amb:[.21,.205,.195]});A.banner(S);A.mural(S);A.dir(S);/* 큰 그림부터 넣어야 그림판이 남습니다 */const H=2.6,LX0=9.87,LX1=21.5,LZ=7.15,HL=3.6,HV=6.6,b=S.b,VZ=3.4,PZ=5.7,PA=15.75,PB=19.7;
   // 바닥
   S.floor('cream',W0,-CZ,LX0,CZ,{gl:1,col:'#f3dfc4',s:1.6});S.floor('cream',LX0,-CZ,LX1,LZ,{gl:1.05,H:HL,s:1.6});
   const red=(x,z,w=.3,d=.3,c='#a85a58',H0=H)=>S.plane('plain',[x,.004,z],[0,0,d],[w,0,0],{col:c,gl:1,H:H0,nu:Math.max(1,Math.round(d/.6)),nv:Math.max(1,Math.round(w/.6))});
@@ -310,7 +311,7 @@ function ys(app){const H=2.75,S=new Space(app,{H,bounds:[-15,-18,35,3],amb:[.1,.
   for(const x of[9.55,11.25])PL(x,-5.8,PI,P.door(S,{w:.95,leaf:'#d5d9dd',frame:'#aab1ba',glass:true}),{w:0});b.glow(.85,b=>b.box(9.55,YL+1.56,-5.862,.5,.76,.006,'#e6ebf4'));S.decal(A.paper(S,2),9.52,YL+1.38,-5.87,.24,.32,PI,{e:.8});S.decal(A.fire(S),10.42,YL+.95,-5.812,.13,.17,PI);PL(10.42,-5.96,PI,P.extinguisher,{w:.24,d:.24,h:.6});PL(8.52,-6.06,PI,P.lockers4(2),{w:.84,d:.5});
   PL(8.34,-7.3,PI/2,P.garmentRack,{w:1.05,d:.46,s:.82});
   // ⑤ 사물함 복도
-  S.wall(13,-7.9,33,-7.9,lw);S.wall(33,-5.8,13,-5.8,{...lw,open:[{a:30.5,b:31.5}]});for(let x=14.4;x<30;x+=2.6)S.panel(x,-6.85,{y:yc,clip:[12,-8.0,33,-5.7,-9,yc+.1],i:x>28?.45:.92});exitSign(S,32.6,-6.85,PI/2,yc-.25);
+  S.wall(13,-7.9,33,-7.9,lw);S.wall(33,-5.8,13,-5.8,{...lw,open:[{a:30.5,b:31.5}]});for(let x=14.4,i=0;x<30;x+=2.6,i++){S.panel(x,-6.85,{y:yc,clip:[12,-8.0,33,-5.7,-9,yc+.1],i:x>28?.45:.92});if(i%2)S.disc(x+1.3,-6.7,{y:yc});else S.smoke(x+1.3,-6.95,{y:yc});}exitSign(S,32.6,-6.85,PI/2,yc-.25);
   const N1=(x,o)=>PL(x,-7.9,0,P.door(S,{w:.95,leaf:'#dfe3e8',frame:'#b4bcc8',glass:true,...o}),{w:0}),S1=(x,f,o)=>PL(x,-5.8-(o?.off??.26),PI,f,{w:1,d:.5,...o});
   N1(14.6);N1(16.8);N1(20.6);N1(24.6);N1(28.4,{});for(const[x,t]of[[15.3,'강의실 A'],[25.3,'실습실']]){S.sign(t,x,YL+2.24,-7.63,PI/2,{h:.19,bg:'#c9a26a',fg:'#3a2a18',top:'#a9834e'});}
   S1(15.2,P.lockers4(9),{w:3.8});S1(17.65,P.shoeRack,{w:.36,d:.3,off:.17});S1(18.2,b=>{for(let i=0;i<14;i++){const a=i/14*PI*2;b.rod([Math.cos(a)*.1,.02,Math.sin(a)*.1],[Math.cos(a)*.13,.5,Math.sin(a)*.13],.005,'#3a4045',3);}b.tor(0,.5,0,.13,.01,'#3a4045',{rx:PI/2,seg:14,rs:4});b.cyl(0,.02,0,.1,.1,.02,'#3a4045',{seg:12});b.rod([.02,.05,0],[.1,.82,.03],.018,'#22282c',6);b.tube([[.1,.82,.03],[.115,.9,.03],[.06,.92,.03],[.04,.86,.03]],.012,'#6b4a30',{seg:8,rs:5});},{w:0,r:.15,h:.6,off:.2});S1(18.65,P.extinguisher,{w:.22,d:.22,h:.6,off:.16});PL(19.5,-5.8,PI,(b,q)=>{P.door(S,{w:.95,leaf:'#dfe3e8',frame:'#b4bcc8',glass:true})(b);b.set(...q.at(0,0,0),q.ry);const C=['#c0302a','#f4c430','#3fae6a','#e88aa6','#3b6fd6'];for(let i=0;i<16;i++){const a=i/16*PI*2;b.sph(Math.cos(a)*.15,1.55+Math.sin(a)*.17,.05,.045,C[i%5],{seg:6});}},{w:0});
