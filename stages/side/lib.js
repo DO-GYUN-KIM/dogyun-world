@@ -15,11 +15,11 @@ export class Micro{
     if(this.over){this.over.t-=dt;this.after?.(dt);if(this.over.t<=0)this.c.finish(this.over.r);return;}
     if(this.T<TITLE){this.idle?.(dt);return;}
     // 처음 하는 잔업은 첫 입력을 기다립니다. 그 입력은 시작에만 쓰고, 시간은 그때부터 갑니다(손을 떼는 잔업은 제외)
-    if(this.gate===undefined){const A=this.c.app;this.gate=A.bot||A.save.d.sides?.[this.d.id]||this.d.id==='singapore'||!this.d.verb||!this.c.side?0:1;if(this.gate){this.c.ui.choose({q:this.c.touch?this.d.ctlTouch:this.d.ctl,opts:['준비됐습니다']});this.gch=this.c.ui.ch;}}
+    if(this.gate===undefined){const A=this.c.app;this.gate=A.bot||A.save.d.sides?.[this.d.id]||this.d.id==='singapore'||!this.d.verb||!this.c.side?0:1;if(this.gate){this.c.ui.choose({q:this.c.touch?this.d.ctlTouch:this.d.ctl,opts:['준비됐어요']});this.gch=this.c.ui.ch;}}
     if(this.gate){this.idle?.(0);if(this.c.app.bot||this.gch.picked!==null||i.pa||i.pb||i.pc||i.taps?.length||Math.hypot(i.x,i.y)>.5){this.gate=0;this.gch.close();this.gch=null;}return;}
     this.t+=dt;const left=Math.max(0,this.limit-this.t);this.c.ui.stat('t','남은 시간',left.toFixed(1),{bar:left/this.limit,tone:left<4?'bad':''});
     this.play(dt,i);if(!this.over&&left<=0)this.timeout();}
-  timeout(){this.lose('시간이 다 됐습니다.');}
+  timeout(){this.lose('시간이 다 됐어요.');}
   bot(dt){return this.T<TITLE+.05||this.over?{}:this.auto(dt)||{};}
   get tall(){return this.c.app.h>this.c.app.w;}
   // 끝내기

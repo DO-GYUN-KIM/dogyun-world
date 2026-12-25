@@ -1,6 +1,7 @@
-// 시작 화면 카메라와 오프닝(18:34, 퇴근 실패).
+// 연출 공용 도구와 오프닝 대본(18:34, 퇴근 실패). 시작 화면·연기·소품·첫 걸음은 opening.js
 import {THREE,FONT,batch,canvas,texture,glowTex,clamp,lerp,smooth,TAU} from '../core/kit.js';
 import {STAGES} from '../stages/meta.js';
+import {Act,Reader,passCard,calm} from './opening.js';
 const V3=THREE.Vector3;
 // ── 연출 공용 ───────────────────────────────────────────
 // 화면 속 자리(nx,ny: -1~1)에 피사체 p가 오도록 카메라를 돌립니다.
@@ -14,7 +15,7 @@ export class Cue{constructor(world,frame){this.w=world;this.T=0;this.j=[];this.s
   // 말풍선. 건너뛰면 띄우지 않습니다.
   async say(lines){if(this.skipped)return;await this.w.say(lines);}
   end(){const c=this.w.camera;for(const k of['fov','hfov'])if(this.keep[k]===undefined)delete c.userData[k];else c.userData[k]=this.keep[k];this.w.app.fit?.(c);this.w.cine(null);}}
-export function skipButton(world,cue){const b=document.createElement('button');b.type='button';b.className='tool';b.textContent='건너뛰기';b.style.cssText='position:absolute;right:12px;top:12px;z-index:9;pointer-events:auto';b.onclick=e=>{e.stopPropagation();cue.skip();};const k=e=>{if(e.code==='Escape'){e.preventDefault();e.stopPropagation();cue.skip();}};addEventListener('keydown',k,true);world.app.ui.layer.append(b);return()=>{b.remove();removeEventListener('keydown',k,true);};}
+export function skipButton(world,cue){const b=document.createElement('button');b.type='button';b.className='tool';b.textContent='건너뛰기';b.style.cssText='position:absolute;right:max(12px,var(--sr));top:max(12px,calc(var(--st) + 4px));z-index:9;pointer-events:auto';b.onclick=e=>{e.stopPropagation();cue.skip();};const k=e=>{if(e.code==='Escape'){e.preventDefault();e.stopPropagation();cue.skip();}};addEventListener('keydown',k,true);world.app.ui.layer.append(b);return()=>{b.remove();removeEventListener('keydown',k,true);};}
 // 입김
 export class Breath{constructor(scene,n=14,k=1){this.n=n;this.am=k;this.p=Array.from({length:n},()=>({t:9,x:new V3(),v:new V3()}));this.i=0;this.m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({uniforms:{m:{value:glowTex()}},transparent:true,depthWrite:false,vertexShader:'attribute float a;varying vec2 q;varying float o;void main(){q=uv;o=a;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D m;varying vec2 q;varying float o;void main(){float d=length(q-.5)*2.;gl_FragColor=vec4(.86,.93,1.,exp(-d*d*4.)*smoothstep(1.,.6,d)*o);}'}),n);this.a=new THREE.InstancedBufferAttribute(new Float32Array(n),1);this.m.geometry.setAttribute('a',this.a);this.m.frustumCulled=false;this.m.renderOrder=6;scene.add(this.m);this.M=new THREE.Matrix4();this.s=new V3();this.k=0;}
   update(dt,cam,head,yaw,rate=2.9){this.k+=dt;const ph=this.k%rate;if(ph<.75&&(this.q=(this.q||0)+dt)>.09){this.q=0;const p=this.p[this.i=(this.i+1)%this.n];p.t=0;p.x.set(head.x+Math.sin(yaw)*.13,head.y-.075,head.z+Math.cos(yaw)*.13);p.v.set(Math.sin(yaw)*.32+.03,.03,Math.cos(yaw)*.32);}
@@ -22,21 +23,6 @@ export class Breath{constructor(scene,n=14,k=1){this.n=n;this.am=k;this.p=Array.
   dispose(){this.m.removeFromParent();this.m.geometry.dispose();this.m.material.dispose();}}
 const putK=(k,x,z,y)=>{k.x=x;k.z=z;k.yaw=y;k.g.position.set(x,0,z);k.g.rotation.y=y;};
 const headOf=(h,v)=>{h.g.updateMatrixWorld(true);return(h.H||h.head).getWorldPosition(v);};
-// ── 시작 화면 ───────────────────────────────────────────
-// 표지 한 장: 정문에서 스무 걸음 떨어져 서고, 등 뒤로 불 켜진 정문과 간판이 들어옵니다. 얼굴이 퍼지지 않게 2 m 안팎에서 좁은 화각으로 봅니다
-// 세로: 얼굴은 위에서 30%, 아래 40%는 글 자리. 가로: 사람은 오른쪽, 왼쪽 45%가 글 자리
-const COVER={v:{u:50.4,w:23.5,d:1.5,y:1.32,a:.1,f:48,h:25,nx:-.03,ny:.39,k:[-.4,-6.4]},p:{u:50,w:25,d:1.75,y:1.3,a:.12,f:35,nx:.36,ny:.3,k:[-4.4,-5]},l:{u:50,w:25,d:1.75,y:1.3,a:.12,f:35,nx:.44,ny:.26,k:[-4.4,-5]}};
-export class TitleShot{
-  constructor(world){this.w=world;this.t=0;const c=world.campus;this.yaw=c.door.yaw;this.hd=new V3();this.a=new V3();this.br=new Breath(c.scene,14,.3);this.calm=matchMedia('(prefers-reduced-motion:reduce)').matches;this.keep={fov:world.camera.userData.fov,hfov:world.camera.userData.hfov};
-    // 빛: 얼굴 옆 위에서 따뜻한 주광, 건물 쪽 뒤에서 차가운 테두리 빛. 이미 있는 두 빛의 자리와 세기만 바꿉니다
-    const L=c.L;this.f0={i:c.fill.intensity,c:c.fill.color.clone(),s:L.sun.intensity,o:L.off.clone(),d:c.fill.distance,h:L.hemi.intensity};this.car=world.veh?.s9?.g;if(this.car)this.car.visible=false;{const u=this.u=c.snow.material.uniforms;this.s0=[u.b.value,u.z.value,u.F.value,c.sn.k];u.b.value=11;u.z.value=.05;u.F.value=11;c.sn.k=5;}L.hemi.intensity=1.1;c.fill.color.set('#ffe2c2');c.fill.distance=9;c.fill.decay=2;c.fill.intensity=6.2;c.fillAt=new V3();L.sun.intensity=3.1;}
-  update(dt,t){const w=this.w,h=w.hero,c=w.campus,T=upright(w),cam=w.camera,K=COVER[T?'v':(w.app.h||innerHeight)<=460?'l':'p'];this.t+=dt;const s=this.t,m=this.calm?0:1,e=this.calm?1:smooth(0,11,s),Y=this.yaw;
-    const p=c.tw(K.u,K.w),ang=Y+K.a+m*(Math.sin(s*.17)*.035+(1-e)*.05),d=K.d*(1+(1-e)*.16);h.g.position.set(p[0],0,p[1]);h.g.rotation.y=Y+K.a+.52;h.update(dt,{v:0,lean:.035,look:-.42+m*Math.sin(s*.33)*.05});/* 추워서 두 손을 과잠 주머니에 */h.aL.rotation.set(.42,0,.3);h.aR.rotation.set(.42,0,-.3);h.eL.rotation.set(-1.05,0,-.75);h.eR.rotation.set(-1.05,0,.75);if(s>2.4&&!this.sm){this.sm=1;h.face?.('smile',2.6);}
-    const k=w.chunsik;if(k){k.update(dt,0);const q=c.tw(K.u+K.k[0],K.w+K.k[1]);putK(k,q[0],q[1],Y+.3);}
-    headOf(h,this.hd);this.a.set(p[0]+Math.sin(ang)*d,K.y+m*Math.sin(s*.5)*.005,p[1]+Math.cos(ang)*d);lens(w,K.f,T?K.h:undefined);aim(cam,this.a,this.hd,K.nx,K.ny);
-    c.fillAt.set(p[0]+Math.sin(ang-.85)*1.2,2.3,p[1]+Math.cos(ang-.85)*1.2);const r=ang+Math.PI-.75;c.L.off.set(Math.sin(r)*26,21,Math.cos(r)*26);this.br.update(dt,cam,this.hd,h.g.rotation.y-.26);}
-  dispose(){this.br.dispose();const c=this.w.camera;for(const k of['fov','hfov'])if(this.keep[k]===undefined)delete c.userData[k];else c.userData[k]=this.keep[k];this.w.app.fit?.(c);const C=this.w.campus,f=this.f0;C.fill.intensity=f.i;C.fill.color.copy(f.c);C.fill.distance=f.d;C.fill.decay=1.4;C.fillAt=null;C.L.sun.intensity=f.s;C.L.hemi.intensity=f.h;[this.u.b.value,this.u.z.value,this.u.F.value,C.sn.k]=this.s0;if(this.car)this.car.visible=true;C.L.off.copy(f.o);}
-}
 
 // ── 오프닝 ──────────────────────────────────────────────
 // 춘식이 뽑는 끝없는 카드. path(s)=[x,y,z,옆x,옆z], print(L): 나온 길이
@@ -46,32 +32,54 @@ export class Receipt{constructor(scene,pts,W=.36){const list=STAGES.filter(s=>!s
     const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));this.au=new THREE.BufferAttribute(this.uv,2);G.setAttribute('uv',this.au);G.setIndex(I);G.computeVertexNormals();this.m=new THREE.Mesh(G,new THREE.MeshStandardMaterial({map:tx,side:THREE.DoubleSide,roughness:.9,emissive:'#fff',emissiveMap:tx,emissiveIntensity:.12}));this.m.castShadow=false;this.m.receiveShadow=true;this.m.frustumCulled=false;this.m.userData.dyn=1;scene.add(this.m);this.print(0);}
   print(L){this.out=L;let k=0;for(let i=0;i<this.n;i++){const v=(L-this.s[i])/this.TL;this.uv[i*4+1]=this.uv[i*4+3]=v;this.uv[i*4]=0;this.uv[i*4+2]=1;if(this.s[i]<=L)k=i;}this.au.needsUpdate=true;this.m.geometry.setDrawRange(0,k*6);}
   dispose(){this.m.removeFromParent();this.m.geometry.dispose();this.m.material.dispose();this.tx.dispose();}}
-export async function intro(world){
-  const C=world.campus,h=world.hero,k=world.chunsik,A={play:n=>{if(!cue.skipped)world.app.audio.play(n);},music:n=>world.app.audio.music(n)},cam=world.camera,T=()=>upright(world),yaw=C.door.yaw,at=(u,w,y=0)=>{const p=C.tw(u+(C.eu||46)-46,w);return new V3(p[0],y,p[1]);},dirU=C.tf?[C.tf.dx,C.tf.dz]:[1,0];
-  const br=new Breath(C.scene),hd=new V3(),P=at(45.45,.35)/* 문 한 칸의 가운데, 막 나온 자리 */,K=at(38,10.2);k.clock?.(18*60+34);document.fonts?.load?.('400 40px "Gasoek One"','미처리업무:0123456789').catch(()=>{});let hv=0,look=0,kv=0,hy=yaw,ky=yaw+Math.PI/2,pose='walk';
-  // 카메라: 위치·겨눌 점·화면 속 자리를 부드럽게 섞습니다.
-  const S={p:new V3(),t:new V3(),n:[0,0],f:50,h:34},D={p:new V3(),t:new V3(),n:[0,0],f:50,h:34,k:2};const shot=(p,t,nx,ny,f,hf,kk=2,cut=false)=>{D.p.copy(p);D.t.copy(t);D.n=[nx,ny];D.f=f;D.h=hf;D.k=kk;if(cut){S.p.copy(p);S.t.copy(t);S.n=[nx,ny];S.f=f;S.h=hf;}};
-  const cue=new Cue(world,(dt)=>{h.g.position.set(P.x,0,P.z);h.g.rotation.y=hy;h.update(dt,{v:hv,look,pose});k.update(dt,kv);putK(k,K.x,K.z,ky);headOf(h,hd);br.update(dt,cam,hd,hy+look);
-    const e=1-Math.exp(-D.k*dt);S.p.lerp(D.p,e);S.t.lerp(D.t,e);S.n=[lerp(S.n[0],D.n[0],e),lerp(S.n[1],D.n[1],e)];S.f=lerp(S.f,D.f,e);S.h=lerp(S.h,D.h,e);lens(world,Math.round(S.f*50)/50,T()?Math.round(S.h*50)/50:undefined);aim(cam,S.p,S.t,S.n[0],S.n[1]);});
-  const unskip=skipButton(world,cue),clk=document.createElement('div');clk.style.cssText=`position:absolute;left:clamp(18px,5vw,64px);${T()?'bottom:max(9vh,64px)':'bottom:clamp(22px,8vh,72px)'};color:#f6f3ea;font:400 clamp(64px,13vw,120px)/.95 var(--d);text-shadow:0 3px 24px #000c,0 0 60px #0a141d;opacity:0;pointer-events:none`;clk.innerHTML='18:34<div style="font:600 18px/1.5 var(--b);margin-top:8px">테크노빌딩 앞. 눈 옵니다.</div>';world.app.ui.layer.append(clk);
-  let card=null;const lines=(who,t)=>[who,t];const talk=async L=>{h.talkT=L.some(l=>l[0]==='도균')?1:0;await cue.say(L);};
+// land(): 오프닝이 끝날 무렵 한 번 부릅니다. 첫 기록을 놓고 주인공이 볼 쪽을 정합니다
+export async function intro(world,land=async()=>{}){
+  const C=world.campus,h=world.hero,k=world.chunsik,app=world.app,A={play:(n,o)=>{if(!cue.skipped)app.audio.play(n,o);}},cam=world.camera,T=()=>upright(world),yaw=C.door.yaw,at=(u,w,y=0)=>{const p=C.tw(u+(C.eu||46)-46,w);return new V3(p[0],y,p[1]);},io=u=>u*u*(3-2*u),out=u=>1-(1-u)**3;
+  const br=new Breath(C.scene,14,.8),hd=new V3(),P=at(45.6,.35),K=at(38,10.2),act=new Act(h),still=calm();k.clock?.(18*60+34);document.fonts?.load?.('400 40px "Gasoek One"','미처리업무:0123456789').catch(()=>{});let hv=0,look=0,nod=0,dn=0,kv=0,hy=yaw,ky=yaw+Math.PI/2,shk=0,pose='walk';
+  // 카메라: 컷마다 처음과 끝을 정하고 그 사이를 천천히 갑니다. t 가 함수면 움직이는 것을 따라 봅니다
+  let S=null;const pt=q=>typeof q==='function'?q():q,cut=o=>{/* 지나가는 사람이 셋째 배우가 되지 않게, 컷이 바뀔 때 무대 가까이 있는 사람은 비켜 줍니다 */for(const q of C.people||[])if(q.p?.g)q.p.g.visible=Math.hypot(q.x-P.x,q.z-P.z)>5.5;S={T:still&&o.big?99:0,d:1,e:io,n:[0,0],f:36,h:30,...o,p:at(...o.p),p2:o.p2?at(...o.p2):null,t:typeof o.t==='function'?o.t:at(...o.t),t2:o.t2?typeof o.t2==='function'?o.t2:at(...o.t2):null};},a=new V3(),b=new V3(),head=()=>hd;
+  const F=C.fill,f0={i:F.intensity,c:F.color.clone(),d:F.distance,k:F.decay},fa=new V3(),face=(p,i,c='#ffe2c2',d=8)=>{C.fillAt=fa;fa.copy(p);F.intensity=i;F.color.set(c);F.distance=d;F.decay=1.7;};let land0=null;
+  const cue=new Cue(world,dt=>{h.g.position.set(P.x,0,P.z);h.g.rotation.y=hy;act.update(dt);h.update(dt,{v:hv,look,nod,pose});if(dn>0){/* 눈을 내리깝니다 */const U=h.fm?.userData.U;if(U){U.gz.value.y-=.0066*dn;U.fx.value.y=Math.max(U.fx.value.y,.30*dn);}}k.update(dt,kv);putK(k,K.x,K.z,ky);if(shk>0)k.body.position.y+=Math.sin(cue.T*92)*.004*shk;headOf(h,hd);br.update(dt,cam,hd,hy+look*.8);if(!S)return;
+    S.T+=dt;if(S.free){S.free(S.e(Math.min(1,S.T/S.d)));return;}const u=S.e(Math.min(1,S.T/S.d)),q=(x,y)=>y===undefined?x:lerp(x,y,u);a.copy(S.p);if(S.p2)a.lerp(S.p2,u);b.copy(pt(S.t));if(S.t2)b.lerp(pt(S.t2),u);/* 손으로 든 만큼만 흔들립니다 */if(!still){const z=cue.T;a.x+=(Math.sin(z*1.1)+Math.sin(z*2.3+1))*.004;a.y+=Math.sin(z*1.7+2)*.004;a.z+=Math.sin(z*1.3+4)*.005;}
+    lens(world,Math.round(q(S.f,S.f2)*50)/50,T()?Math.round(q(S.h,S.h2)*50)/50:undefined);const n=S.n,m=S.n2||n;aim(cam,a,b,lerp(n[0],m[0],u),lerp(n[1],m[1],u));});
+  const unskip=skipButton(world,cue),clk=document.createElement('div');clk.className='clk1';clk.style.cssText=`position:absolute;left:max(clamp(22px,5vw,64px),var(--sl));${T()?'bottom:max(15vh,124px)':'top:max(clamp(18px,8vh,64px),var(--st))'};color:#f6f3ea;font:400 clamp(64px,19vw,120px)/.95 var(--d);text-shadow:0 3px 24px #000c,0 0 60px #0a141d;pointer-events:none;transition:opacity .3s`;clk.innerHTML='18:34<div style="font:600 18px/1.5 var(--b);margin-top:8px">테크노빌딩 앞. 눈 오는 중.</div>';app.ui.layer.append(clk);
+  // 대사 한 줄: 읽을 만큼 머물다 스스로 넘어가고, 누르면 바로 넘어갑니다
+  const say=(who,t)=>{if(cue.skipped||app.auto&&!app.talkInTest)return Promise.resolve();const n=t.length;if(who==='도균')h.talkT=.35+n*.07;else k.talk=.4+n*.06;app.audio.duck(.9+n*.05);if(who!=='춘식')A.play('tap');return line(app,who,t,Math.max(1.35,.75+n*.076));},wait=s=>cue.go(s);
+  let card=null,rd=null,pc=null;const fade=app.ui.fadeEl;
   try{
-    // 1. 문에서 나옵니다
-    /* 나오는 사람 앞에서 물러나며 따라갑니다 */const lead=(w,u,cut)=>T()?shot(at(45.2,w+lerp(4.9,3.1,u),lerp(1.0,1.12,u)),at(46,w,1.2),0,lerp(.2,.22,u),40,lerp(33,31,u),5,cut):shot(at(44.9,w+lerp(5.2,3.5,u),lerp(.85,1.1,u)),at(46,w,1.2),lerp(.34,.26,u),lerp(-.02,0,u),40,34,5,cut);lead(.35,0,true);const a=P.clone(),b=at(46,6.4);A.play('door');cue.go(1,u=>clk.style.opacity=u);hv=1.45;
-    await cue.go(4,u=>{P.lerpVectors(a,b,u);lead(lerp(.35,6.4,u),u);if(T()&&u>.7)clk.style.opacity=Math.max(0,1-(u-.7)/.13);});hv=0;cue.go(.6,u=>clk.style.opacity=Math.min(+clk.style.opacity,1-u));
-    // 2. 퇴근 선언
-    shot(at(45.1,8.35,1.62),b.clone().setY(1.6),T()?0:.14,T()?.24:.16,31,26,2.6);await cue.go(.7);h.face?.('smile',2);await talk([['도균','퇴근하겠습니다.']]);
-    // 3. 춘식이 막아섭니다
-    const c=K.clone(),d=at(45.9,8.15);A.play('whoosh');look=-.25;kv=3;T()?shot(at(48.9,9.85,.78),at(45.95,7.25,.86),.1,-.1,40,32,3):shot(at(49.4,9.6,1.28),at(46,7.3,1.05),0,.18,40,40,2.4);await cue.go(1.5,u=>{const e=1-(1-u)**3;K.lerpVectors(c,d,e);kv=3*(1-e);});kv=0;await cue.go(.45,u=>{ky=lerp(yaw+Math.PI/2,yaw+Math.PI,u*u*(3-2*u));look=lerp(-.25,0,u);});k.talk=1;h.face?.('worry',3);
-    await talk([['춘식',`미처리 업무 ${STAGES.filter(s=>!s.hidden&&s.id[0]!=='_').length}건입니다.`],['도균','내일 하면 안 됩니까.'],['춘식','내일 업무는 따로 있습니다. 출력합니다.']]);
-    // 4. 끝없는 카드
-    const pts=[],n=170,o=[d.x,d.z];for(let i=0;i<n;i++){const s=i/(n-1)*15;let u,y;if(s<.35){u=-.02-.1*Math.sin(s/.35*1.57);y=.8+.24*Math.sin(s/.35*2.1);}else{const q=clamp((s-.35)/.95);u=-.12-q*.55-Math.max(0,s-1.3);y=lerp(1.0,.035,q*q*(3-2*q))+(s>1.3?Math.abs(Math.sin(s*5.1))*.022*Math.exp(-(s-1.3)*.25)+.012:0);}const w=Math.sin(Math.max(0,s-1.3)*.75)*.42*smooth(1.3,4,s),sl=Math.cos(Math.max(0,s-1.3)*.75)*.3*smooth(1.3,4,s),X=o[0]+dirU[0]*u-dirU[1]*w,Z=o[1]+dirU[1]*u+dirU[0]*w,l=Math.hypot(1,sl);pts.push([X,y+.03,Z,(-dirU[1]-dirU[0]*sl)/l,(dirU[0]-dirU[1]*sl)/l]);}
-    /* 세로: 종이가 카메라 발밑까지 오고, 카메라는 종이 끝과 같은 빠르기로 물러납니다 */const up=T(),back=(u,cut)=>shot(at(lerp(42.45,31.3,u),lerp(8.95,8.4,u),lerp(1.2,1.3,u)),at(lerp(45.95,37.5,u),lerp(7.3,8.3,u),lerp(.86,.1,u)),0,lerp(.1,.12,u),lerp(44,48,u),39,7,cut),rise=(u,cut)=>{const e=smooth(.12,.72,u);shot(at(lerp(42.75,42.45,e),8.95,lerp(.8,1.2,e)),at(45.95,7.3,.86),0,lerp(-.12,.1,e),44,lerp(35,39,e),7,cut);};card=new Receipt(C.scene,pts,up?.46:.36);up?rise(0,true):shot(at(43.4,9.7,1.0),at(45.5,7.8,.85),0,.1,44,34,2.6);let tk=0;const pr=(from,to,sec,f)=>cue.go(sec,u=>{f?.(u);const L=lerp(from,to,u);card.print(L);if(L-tk>.28){tk=L;A.play('tick');}});const L0=up?3.5:2.6;await pr(0,L0,up?2.3:1.7,up?rise:null);if(up)await cue.go(.9);
-    if(!up)shot(at(34.6,9.35,.52),at(41,8.3,.42),0,-.02,48,37,1.5);h.face?.('worry',6);await pr(L0,14.9,up?4.2:3.6,up?back:null);A.play('stamp');
-    await talk([['도균','…언제 끝납니까.'],['춘식','종이가 끝나면 끝납니다.']]);
-    // 5. 과잠: 세 해의 첫 물건을 입고 있습니다
-    card?.dispose();card=null;look=.05;h.face?.('smile',5);T()?shot(at(45.72,7.75,1.33),b.clone().setY(1.27),0,.2,30,25,2.6):shot(at(45.45,8.7,1.46),b.clone().setY(1.36),.1,.14,30,25,2.6);await cue.go(1.1);
-    await talk([['춘식','입고 계신 과잠부터 보겠습니다. 2024년 3월, 예순세 벌 가운데 한 벌입니다.'],['도균','그때가 1학년이었습니다.'],['춘식','스마트모빌리티공학과 1기. 과 선배는 한 명도 없었습니다.']]);
-    shot(at(45.0,8.5,1.6),b.clone().setY(1.6),T()?0:.12,T()?.24:.14,30,26,2.2);await cue.go(.9);
-  }finally{unskip();clk.remove();card?.dispose();br.dispose();P.copy(at(46,6.4));h.g.position.set(P.x,0,P.z);h.g.rotation.y=yaw;const q=at(45.9,8.15);putK(k,q.x,q.z,yaw+Math.PI);if(world.p){world.p.x=P.x;world.p.z=P.z;world.p.yaw=yaw;if(typeof world.cy==='number')world.cy=yaw;}cue.end();}
+    // 1. 검은 화면에 18:34. 문소리가 나고, 낮은 데서 올려다본 정문으로 도균이 걸어 나옵니다
+    fade.classList.add('on');const P0=P.clone(),P1=at(46,5.2);rd=new Reader(C.scene,at(45.83,5.84),yaw+Math.PI);pc=passCard(h);h.face?.('open',.1);
+    cut({p:[46.95,7.7,.50],p2:[46.75,7.35,.92],t:head,n:[T()?0:.2,T()?.02:0],n2:[T()?.04:.16,T()?.14:.06],f:34,h:22,h2:27,d:2.9,e:u=>u});A.play('door');await wait(.42);fade.classList.remove('on');hv=1.9;
+    let l1=null;const P0x=u=>lerp(.35,5.2,u);let sp=0;await cue.go(2.5,u=>{if(u*7>sp){sp++;A.play('step');}P.lerpVectors(P0,P1,u);face(at(46.9,P0x(u)+2.1,2.0),3.6);if(u>.30&&!l1){l1=1;h.face?.('smile',2.2);say('도균','퇴근한다.');}if(u>.52)clk.style.opacity=0;if(u>.80)act.to('tap',9);});hv=0;
+    // 2. 카드를 댑니다. 초록이 빨강으로
+    cut({p:[45.36,5.30,1.40],p2:[45.42,5.36,1.36],t:[45.80,5.78,1.07],f:33,h:26,d:1.2,e:out});face(at(45.3,5.0,1.9),2.6);act.to('tap',14);await wait(.42);A.play('beep',{m:88});await wait(.14);rd.lamp('#ff3b28',1);A.play('warn');app.audio.duck(1.9);face(at(45.86,5.95,1.30),1.2,'#ff3a26',3.2);await wait(.42);
+    // 3. 멈칫. 웃던 얼굴이 굳고, 빨간불을 보고, 바퀴 소리 쪽으로 고개가 돌아갑니다
+    cut({p:[45.50,6.42,1.46],p2:[45.54,6.30,1.47],t:head,n:[T()?.02:.12,T()?.12:.08],f:31,h:22,d:2.2,e:u=>u});act.to(null,3.2);h.face?.('worry',6);nod=.20;await wait(.62);nod=.02;await wait(.30);A.play('whoosh');look=-.95;await wait(.62);
+    // 4. 춘식이 미끄러져 들어와 앞을 막습니다
+    const K0=K.clone(),K1=at(46.05,7.55);cut({p:[49.0,9.5,.66],p2:[48.75,9.2,.70],t:[45.80,6.42,.90],f:38,h:36,d:3.6,e:out});face(at(47.6,7.4,1.9),3.4);kv=3;await cue.go(.95,u=>{const e=out(u);K.lerpVectors(K0,K1,e);kv=3.4*(1-e);look=lerp(-.95,-.1,io(u));nod=.24*u;});kv=0;await cue.go(.28,u=>{ky=lerp(yaw+Math.PI/2,yaw+Math.PI,io(u));});nod=.22;
+    await say('춘식',`미처리 업무 ${STAGES.filter(s=>!s.hidden&&s.id[0]!=='_').length}건 있는데요.`);
+    // 5. 춘식의 머리 너머로 올려다본 도균
+    rd.g.visible=false;cut({p:[46.62,8.62,1.12],p2:[46.56,8.44,1.13],t:head,n:[T()?-.06:.18,T()?.26:.16],f:29,h:18.5,d:2.4,e:u=>u});act.to('open',7);face(at(45.3,7.3,2.1),3.6);await say('도균','내일 하면 안 되냐.');
+    act.to(null,4);cut({p:[46.52,5.92,.98],p2:[46.44,6.12,.90],t:[46.05,7.55,.60],n:[0,T()?.06:0],f:34,h:29,d:2.6,e:u=>u});face(at(46.5,6.1,1.9),4.2);await say('춘식','내일 업무는 따로 있어요. 뽑아 드릴게요.');
+    // 6. 머리 위에서 카드가 나와 앞으로 휘어 떨어지고, 바닥을 기어 도균의 발치에서 꺾여 나갑니다. 눈길은 그 끝을 따라 내려갑니다
+    card=new Receipt(C.scene,paper(at,46.05,7.55),.34);let tk=0;const mot=n=>{if(!cue.skipped&&app.audio.ac)app.audio.once?.(n,app.audio.sfx);};const pr=(x,y,s,f,e=u=>u)=>cue.go(s,u=>{const L=lerp(x,y,e(u));card.print(L);shk=u<1?1:0;f?.(u);if(L-tk>.24){tk=L;A.play('tick');}});
+    cut({p:[46.72,5.75,1.36],p2:[46.86,5.72,1.60],t:[46.03,7.36,.96],t2:[45.93,6.42,.05],f:38,h:32,d:1.75,e:u=>io(clamp(u*1.5-.5))});mot('printer');await pr(0,2.75,1.7);mot('paper');
+    cut({p:[45.16,6.62,1.60],p2:[45.24,6.52,1.62],t:head,n:[T()?0:.14,T()?.08:.05],f:25,h:16.5,d:1.2,e:u=>u});face(at(45.2,6.6,1.7),3.4);h.face?.('worry',9);await pr(2.75,4.6,1.05,u=>{nod=lerp(.22,.58,io(Math.min(1,u*2.4)));dn=io(Math.min(1,u*3));look=lerp(-.05,-.95,io(clamp(u*1.6-.6)));});
+    const up=T();rd.g.visible=true;cut({p:[42.3,6.75,.55],p2:[32.7,up?6.95:7.3,1.50],t:[45.6,6.4,.55],t2:[41.0,6.55,.10],n:[0,up?.02:0],n2:[0,up?.26:.18],f:46,f2:31,h:38,h2:33,d:2.5,e:io,big:1});dn=0;face(at(46,7,2.2),3.4);nod=.3;look=-.8;mot('printer');mot('paper');await pr(4.6,14.9,2.5,null,u=>u*(1.7-.7*u));A.play('stamp');
+    await say('도균','…이거 언제 끝나냐.');await say('춘식','종이가 끝나면요.');
+    // 7. 과잠: 세 해의 첫 물건을 입고 있습니다. 가슴의 글자에서 얼굴로
+    card.dispose();card=null;rd.dispose();rd=null;pc.dispose();pc=null;const zu=o=>()=>o.clone();
+    act.to('chest',20);nod=.1;look=0;h.face?.('open',.1);const kp=at(46.06,5.32,1.27);cut({p:[45.93,6.18,1.30],p2:[45.52,6.36,1.47],t:zu(kp),t2:head,n:[0,0],n2:[T()?.02:.12,T()?.20:.10],f:27,h:20,f2:28,h2:21,d:5.2,e:u=>io(clamp(u*1.45-.45))});face(at(45.2,6.7,2.1),4.0);
+    let l7=say('춘식','입고 계신 과잠부터 볼까요. 2024년 3월, 예순세 벌 중에 한 벌이에요.');await l7;act.to(null,4);nod=0;look=.12;h.face?.('smile',7);
+    await say('도균','그때 1학년이었지.');/* 왼 소매의 24 1st 에서 옆얼굴로 */cut({p:[47.02,5.55,1.27],p2:[46.98,6.12,1.44],t:[46.30,5.20,1.20],t2:head,n:[0,T()?.10:0],n2:[T()?0:.1,T()?.20:.1],f:24,h:17,f2:28,h2:21,d:3.3,e:u=>io(clamp(u*1.7-.6))});face(at(46.9,6.6,2.1),4.0);look=.25;await say('춘식','스마트모빌리티공학과 1기. 과 선배는 한 명도 없었죠.');
+    // 8. 앞에 놓인 불빛 쪽으로 돌아서면, 카메라가 등 뒤로 돌아가 그대로 손에 넘어옵니다
+    const O=C.door.out;world.p.x=O[0];world.p.z=O[1];world.p.yaw=world.cy=yaw;await land();land0=1;const q=world.p,Y=q.yaw,fw=[Math.sin(Y),Math.cos(Y)];P.set(q.x,0,q.z);hy=Y-.5;look=.55;nod=0;K.set(q.x-fw[0]*.6+fw[1]*1.1,0,q.z-fw[1]*.6-fw[0]*1.1);ky=Y;
+    world.camInit=false;lens(world,58,undefined);world.cam(0);world.camInit=false;const G=cam.position.clone(),D=new V3(0,0,-1).applyQuaternion(cam.quaternion),e0=new V3(q.x,1.5,q.z),R1=Math.hypot(G.x-q.x,G.z-q.z),th=Math.atan2(G.x-q.x,G.z-q.z),t0=Y-.66,dt0=((th-t0)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI,Lk=G.clone().addScaledVector(D,R1+1);h.face?.('smile',2);
+    face(new V3(q.x+fw[0]*2.4,1.6,q.z+fw[1]*2.4),4.2,'#ffcf96');S={T:still?99:0,d:2.0,e:u=>io(u),free:u=>{const g=t0+dt0*u,r=lerp(1.9,R1,io(u)),y=lerp(1.52,G.y,u);a.set(q.x+Math.sin(g)*r,y,q.z+Math.cos(g)*r);b.copy(e0).lerp(Lk,u);lens(world,Math.round(lerp(34,58,u)*50)/50,Math.round(lerp(T()?27:27.9,47.56,u)*50)/50);aim(cam,a,b,lerp(T()?0:.1,0,u),lerp(.14,0,u));}};
+    await cue.go(still?.4:2.0,u=>{hy=Y-.5*(1-io(Math.min(1,u*1.6)));look=.55*(1-io(Math.min(1,u*1.8)));F.intensity=lerp(4.2,f0.i,u);});
+  }finally{unskip();clk.remove();document.querySelectorAll('.cap.auto').forEach(e=>e.remove());fade.classList.remove('on');card?.dispose();rd?.dispose();pc?.dispose();br.dispose();act.dispose();for(const q of C.people||[])if(q.p?.g)q.p.g.visible=true;F.intensity=f0.i;F.color.copy(f0.c);F.distance=f0.d;F.decay=f0.k;C.fillAt=null;if(!land0){const O=C.door.out;world.p.x=O[0];world.p.z=O[1];world.p.yaw=world.cy=yaw;}h.g.position.set(world.p.x,0,world.p.z);h.g.rotation.y=world.p.yaw;{const p=world.p,s=Math.sin(p.yaw),c=Math.cos(p.yaw);putK(k,p.x-s*.6+c*1.1,p.z-c*.6-s*1.1,p.yaw);}cue.end();}
 }
+// 종이가 지나가는 길: 춘식(cu,cw) 머리 위 → 앞으로 휘어 바닥 → 도균 발치에서 꺾여 건물을 따라
+function paper(at,cu,cw){const Q=[[0,0,.775],[0,-.015,.90],[0,-.09,.995],[0,-.20,.965],[0,-.285,.80],[0,-.35,.52],[0,-.44,.22],[0,-.60,.045],[0,-.86,.022],[-.10,-1.17,.02],[-.48,-1.40,.02],[-1.2,-1.42,.02],[-2.5,-1.0,.02],[-4.1,-.55,.02],[-5.7,-.95,.02],[-7.3,-1.55,.02],[-8.9,-1.15,.02],[-10.5,-.55,.02],[-12.1,-.95,.02],[-13.7,-1.5,.02]],c=new THREE.CatmullRomCurve3(Q.map(q=>new V3(q[0],q[2],q[1])),false,'centripetal'),n=230,L=c.getSpacedPoints(n-1),O=at(cu,cw),X=at(cu+1,cw).sub(O),W=at(cu,cw+1).sub(O);let su=-1,sw=0;return L.map((p,i)=>{const q=L[Math.min(n-1,i+1)],r=L[Math.max(0,i-1)];let tu=q.x-r.x,tw=q.z-r.z;const l=Math.hypot(tu,tw),v=Math.abs(q.y-r.y);if(l>v*.5&&p.y<.1||l>1e-4&&p.y<.03){su=lerp(su,tw/l,.35);sw=lerp(sw,-tu/l,.35);const m=Math.hypot(su,sw);su/=m;sw/=m;}const y=p.y<.06?.032+Math.abs(Math.sin(i*.33))*.016*Math.exp(-Math.max(0,i-60)*.02):p.y;return[O.x+X.x*p.x+W.x*p.z,y,O.z+X.z*p.x+W.z*p.z,X.x*su+W.x*sw,X.z*su+W.z*sw];});}
+// 스스로 넘어가는 말풍선(생김새는 ui.talk 와 같음)
+function line(app,who,t,sec){return new Promise(res=>{const u=app.ui,e=document.createElement('div'),k0=u.capEl;u.caption(who,t,99);const c=u.capEl;u.capEl=k0?.isConnected?k0:null;e.className='cap talk auto '+(c.className.replace(/\bcap\b/,'').trim());e.append(...c.childNodes);c.remove();document.querySelectorAll('.cap.auto').forEach(q=>q.remove());u.layer.append(e);let T=0;const end=()=>{if(T<0)return;T=-1;clearInterval(id);e.remove();removeEventListener('pointerup',tap,true);removeEventListener('keydown',key,true);res();},id=setInterval(()=>{if(document.hidden)return;T+=.05;if(T>=sec)end();},50),t0=performance.now(),tap=ev=>{if(performance.now()-t0>260&&!ev.target.closest?.('button'))end();},key=ev=>{if(['Space','Enter','KeyE'].includes(ev.code)&&!ev.repeat){ev.preventDefault();ev.stopPropagation();end();}};e.onclick=end;addEventListener('pointerup',tap,true);addEventListener('keydown',key,true);});}

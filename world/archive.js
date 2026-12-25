@@ -1,5 +1,5 @@
 // 기록 전시실(5층 문으로 들어가는 상상의 방). 2024년 3월부터 학기를 따라 꺾이며 걷고, 끝에는 업무 진열과 눈 오는 창이 있습니다.
-import {Space,THREE,batch,FONT,clamp} from './techno_kit.js';import {coarse} from '../core/kit.js';
+import {Space,THREE,batch,FONT,clamp} from './techno_kit.js';import {coarse,slicer} from '../core/kit.js';
 import * as P from './techno_props.js';
 import {STAGES} from '../stages/meta.js';
 import {MINI as MA} from './minis/a.js';import {MINI as MB} from './minis/b.js';
@@ -22,7 +22,7 @@ const mural=(S,i)=>S.art('mural'+i,520,236,(g,w,h)=>{const[a,b,c]=MURAL[i];let s
 // 나무 명패: 멀리서도 읽히게 바탕을 채웁니다
 const plaque=(S,t,x,y,z,ry,h,{bg='#5b4334',fg='#fbf1dc',font='d',weight=400}={})=>{const m=document.createElement('canvas').getContext('2d');m.font=`${weight} 60px ${FONT[font]}`;const w=Math.ceil(m.measureText(t).width)+52;const a=S.art('pq'+t+bg,w,92,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.font=`${weight} 60px ${FONT[font]}`;g.textAlign='center';g.fillStyle=fg;g.fillText(t,W/2,H/2+4);});const ww=h*w/92;S.b.box(x,y,z,ww+.05,h+.05,.02,'#3b2a20',{ry});S.decal(a,x+Math.sin(ry)*.014,y,z+Math.cos(ry)*.014,ww,h,ry);};
 const bench=b=>{for(const s of[-.62,.62])b.box(s,.2,0,.07,.4,.36,'#3b3431');for(const z of[-.13,0,.13])b.box(0,.42,z,1.6,.05,.115,'#a9794d');};
-export async function build(app){
+export async function build(app){const rest=slicer();
   if(document.fonts)await Promise.race([Promise.all(['600 40px "IBM Plex Sans KR"','700 40px "IBM Plex Sans KR"','400 40px "Gasoek One"'].map(f=>document.fonts.load(f,'기록전시실봄가을겨울월업무다음2024.3'))),new Promise(r=>setTimeout(r,500))]).catch(()=>{});
   const REC=(await app.json('records')).rec,jobs=STAGES.filter(s=>s.rec&&s.id!=='side'&&s.id[0]!=='_');
   // ── 길 재기 ──
@@ -37,7 +37,7 @@ export async function build(app){
   const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
   const slab=(a,b)=>{const q=rect(a,b);S.floor('oak',...q,{gl:.55,col:'#d9c7b0'});S.ceil(...q,{key:'plain',col:'#7d6857'});};
   const neg=u=>[-u[0],-u[1]];
-  for(const s of secs){const{f,r,L,at,c,wc,i}=s,wo={col:wc,gl:.12,skirt:'#5a4436',sk:.14};slab(at(0,-W/2),at(L,W/2));
+  for(const s of secs){await rest();const{f,r,L,at,c,wc,i}=s,wo={col:wc,gl:.12,skirt:'#5a4436',sk:.14};slab(at(0,-W/2),at(L,W/2));
     side(at(L/2,-W/2),neg(r),L,wo);side(at(L/2,W/2),r,L,wo);if(!i)side(at(0),neg(f),W,wo);
     // 모퉁이
     if(i<5){const g=secs[i+1].f,C=at(L+W/2),co={...wo,col:secs[i+1].wc};slab(at(L,-W/2),at(L+W,W/2));side([C[0]+f[0]*W/2,C[1]+f[1]*W/2],f,W,co);side([C[0]-g[0]*W/2,C[1]-g[1]*W/2],neg(g),W,co);
@@ -66,7 +66,7 @@ export async function build(app){
   }
   // ── 들머리 ──
   {const s=secs[0],D=s.at(.02),dy=s.yaw;S.put(D[0],D[1],dy,P.door(S,{w:1.0,leaf:'#7a5a44',frame:'#4a3428',lock:false}),{});S.sign('5층 복도',s.at(.05)[0],2.42,s.at(.05)[1],dy,{h:.2,two:false});
-    const l=s.at(2.0,-W/2+.03),y=face(s.r);S.b.box(l[0],1.62,l[1],2.5,1.5,.03,'#4a3428',{ry:y});S.decal(S.art('intro',620,360,(g,w,h)=>{g.fillStyle='#f6efe0';g.fillRect(0,0,w,h);g.fillStyle='#e2571f';g.fillRect(0,0,14,h);g.fillStyle='#3b2a20';g.font=`400 74px ${FONT.d}`;g.fillText('기록 전시실',46,74);g.font=`600 30px ${FONT.b}`;g.fillStyle='#5a4436';['2024년 3월부터 2026년 12월까지,','활동 기록 270건을 순서대로 놓았습니다.','찾은 기록에는 불이 들어옵니다.','아직 못 찾은 것은 그림자로 있습니다.'].forEach((t,i)=>g.fillText(t,48,152+i*48));}),l[0]+s.r[0]*.02,1.62,l[1]+s.r[1]*.02,2.42,1.42,y);S.light(...(([x,z])=>[x,2.8,z])(s.at(2.0,-W/2+.9)),{i:.8,R:3.2,col:'#ffe2b4',nr:1});
+    const l=s.at(2.0,-W/2+.03),y=face(s.r);S.b.box(l[0],1.62,l[1],2.5,1.5,.03,'#4a3428',{ry:y});S.decal(S.art('intro',620,360,(g,w,h)=>{g.fillStyle='#f6efe0';g.fillRect(0,0,w,h);g.fillStyle='#e2571f';g.fillRect(0,0,14,h);g.fillStyle='#3b2a20';g.font=`400 74px ${FONT.d}`;g.fillText('기록 전시실',46,74);g.font=`600 30px ${FONT.b}`;g.fillStyle='#5a4436';['2024년 3월부터 2026년 12월까지,','활동 기록 270건을 순서대로 놓았어요.','찾은 기록에는 불이 들어와요.','아직 못 찾은 건 그림자로 있어요.'].forEach((t,i)=>g.fillText(t,48,152+i*48));}),l[0]+s.r[0]*.02,1.62,l[1]+s.r[1]*.02,2.42,1.42,y);S.light(...(([x,z])=>[x,2.8,z])(s.at(2.0,-W/2+.9)),{i:.8,R:3.2,col:'#ffe2b4',nr:1});
     const q=s.at(2.0,W/2-.35);S.put(q[0],q[1],face(neg(s.r)),bench,{w:1.7,d:.4,h:.46,shade:.6});const v=s.at(.5,W/2-.45);S.put(v[0],v[1],0,P.plant(1.4),{r:.24});}
   // ── 마지막 방: 업무 진열 ──
   const F=last.f,Rr=last.r,wo={col:'#ded8e6',gl:.12,skirt:'#5a4436',sk:.14};slab(hat(0,-HW/2),hat(HL,HW/2));side(hat(HL/2,-HW/2),neg(Rr),HL,wo);side(hat(HL/2,HW/2),Rr,HL,wo);
@@ -74,22 +74,23 @@ export async function build(app){
   S.glass(E[0]-wx,E[1]+.05,E[0]+wx,E[1]+.05,.55,2.65,{cols:6,rows:1,col:'#31506a',frame:'#4a3428',m:.07});S.b.box(E[0],.55,E[1]-.06,wx*2+.2,.06,.3,'#8a6547');S.outside(E[0]+19,E[1]+11,E[0]-19,E[1]+11,-3.4,8.8,.2);
   // 창밖 눈 덮인 난간
   S.b.glow(.5,b=>{b.box(E[0],.2,E[1]+1.6,wx*2+3,.5,.5,'#c9d8e6');b.box(E[0],-.1,E[1]+4.2,18,.3,4.6,'#a9bccf');});
-  {const t=hat(.03,0);for(const e of[-1,1]){const l=hat(HL/2,e*(HW/2-.02));plaque(S,e<0?`맡은 일 ${jobs.length}건`:'끝낸 일에는 색이 돌아옵니다',l[0],2.4,l[1],face([-Rr[0]*e,-Rr[1]*e]),e<0?.5:.36);}}
+  {const t=hat(.03,0);for(const e of[-1,1]){const l=hat(HL/2,e*(HW/2-.02));plaque(S,e<0?`맡은 일 ${jobs.length}건`:'끝낸 일에는 색이 돌아와요',l[0],2.4,l[1],face([-Rr[0]*e,-Rr[1]*e]),e<0?.5:.36);}}
   for(let j=0;j<=rows;j++)for(const e of[-3.4,0,3.4]){const q=hat(1.5+j*2.15,e);S.down(q[0],q[1],{i:.72,R:6,col:'#ffe4bd',black:true});}
-  const pls=jobs.map((m,k)=>{const j=k>>2,c=k%4,e=[-2.35,2.35,-4.45,4.45][c],q=hat(1.9+j*2.15+(c>1?.55:0),e);S.put(q[0],q[1],face(neg(F)),b=>{b.cyl(0,.06,0,.74,.76,.12,'#33251d',{seg:24});b.cyl(0,.36,0,.64,.68,.5,'#6b5040',{seg:24});b.cyl(0,.62,0,.7,.7,.05,'#8a6547',{seg:24});},{r:.72,h:.66,shade:.5});return{m,x:q[0],z:q[1]};});
+  await rest();const pls=jobs.map((m,k)=>{const j=k>>2,c=k%4,e=[-2.35,2.35,-4.45,4.45][c],q=hat(1.9+j*2.15+(c>1?.55:0),e);S.put(q[0],q[1],face(neg(F)),b=>{b.cyl(0,.06,0,.74,.76,.12,'#33251d',{seg:24});b.cyl(0,.36,0,.64,.68,.5,'#6b5040',{seg:24});b.cyl(0,.62,0,.7,.7,.05,'#8a6547',{seg:24});},{r:.72,h:.66,shade:.5});return{m,x:q[0],z:q[1]};});
   // 빈 자리
   {const q=hat(HL-1.5);S.put(q[0],q[1],face(neg(F)),b=>{b.box(0,.36,0,1.3,.72,.5,'#5b4334');b.box(0,.74,0,1.4,.05,.6,'#8a6547');b.box(0,1.5,0,1.4,.05,.5,'#5b4334');for(const s of[-1,1])b.box(s*.67,1.12,0,.05,.76,.5,'#5b4334');b.box(0,1.12,-.235,1.3,.72,.02,'#c9b698');b.glow(2,g=>g.box(0,1.468,.1,1.16,.014,.05,'#ffe9c4'));b.glow(1.1,g=>g.box(0,.772,0,.62,.006,.36,'#ffd9a0'));},{w:1.4,d:.56,h:1.55,shade:.6});
     const t=hat(HL-1.5-.262);S.decal(S.art('next',420,110,(g,w,h)=>{g.fillStyle='#f6efe0';g.fillRect(0,0,w,h);g.fillStyle='#e2571f';g.fillRect(0,0,12,h);g.textAlign='center';g.fillStyle='#3b2a20';g.font=`400 60px ${FONT.d}`;g.fillText('다음 기록',w/2+6,h/2+4);}),t[0],.46,t[1],1.0,.262,face(neg(F)));S.light(q[0]-F[0]*.5,1.9,q[1]-F[1]*.5,{i:1.1,R:3,col:'#ffd9a0',nr:1});for(const e of[-1,1]){const u=hat(HL-.95,e*2.5);S.put(u[0],u[1],face(F),bench,{w:1.7,d:.4,h:.46,shade:.6});}const u=hat(HL-.6,HW/2-.6);S.put(u[0],u[1],0,P.plant(1.6),{r:.26});}
   S.b.glow(.95,b=>{const a=hat(0),c=hat(HL-2.1);b.box((a[0]+c[0])/2,.004,(a[1]+c[1])/2,.05,.006,Math.abs(c[1]-a[1]),'#ffcf87');});
   // 진열장과 벽도 구간별 메시로 나눠, 꺾인 벽 너머 구간은 그리지 않습니다
   S.zones=secs.map(s=>['s'+s.i,...rect(s.at(s.i?0:-.4,-W/2-.3),s.at(s.L+(s.i<5?W+.3:0),W/2+.3))]);S.zones.push(['s6',...rect(hat(0,-HW/2-.3),hat(HL+.4,HW/2+.3))]);
-  S.finish();
+  S.rfl=[[...rect(hat(0,-HW/2),hat(HL,HW/2)),0,H],...secs.slice(0,3).map(s=>[...rect(s.at(0,-W/2),s.at(s.L+(s.i<5?W:0),W/2)),0,H])];S.bk=[.3,.26,.21];
+  for(const _ of S.fin())await rest();
   // ── 기념품 ── 구간마다 한 메시(+빛나는 메시). 못 찾은 것은 색만 어둡게 바꿉니다.
   const col=new THREE.Color(),dark=()=>col.set('#6a7079');const zone=Array.from({length:8},()=>({b:batch(),g:batch(),items:[]}));const zi=s=>s.sec<5?s.sec:+s.id.slice(1)<232?5:6;
   const cards=(b,k)=>{b.box(0,.42,0,.6,.8,.04,'#f4f1e6');b.box(0,.62,.024,.44,.1,.01,['#1f7a80','#e2571f','#3b6fd6'][k%3]);};
   const put=(z,x,y,zz,yaw,s,M,key,niche)=>{const b=z.b,g=z.g,i0=b.p.length,j0=g.p.length;let pn=0;b.set(x,y,zz,yaw,s);g.set(x,y,zz,yaw,s);if(niche){g.quad(0,.62,-.44,1.24,1.3,'#ffffff',{rx:PI/2});pn=g.p.length-j0;}try{M?M.m(b):cards(b,+key.slice(1));M?.g?.(g);}catch(e){console.warn(key,e);}b.set();g.set();z.items.push({key,i0,i1:b.p.length,j0,j1:g.p.length,pn});};
-  slots.forEach(s=>put(zone[zi(s)],s.x,s.y,s.z,s.yaw,SC,MINI[s.id],s.id,true));pls.forEach(o=>{const j=JOB[o.m.id]??o.m.rec[0],M=typeof j==='string'?MINI[j]:j;put(zone[7],o.x,.645,o.z,face(neg(F))+.0,1.22,M,o.m.id,false);});
-  for(const z of zone){z.mesh=z.b.mesh({cast:false,receive:false});z.gm=z.g.empty?null:z.g.mesh({type:'basic',cast:false,receive:false});for(const m of[z.mesh,z.gm])if(m){m.matrixAutoUpdate=false;m.geometry.computeBoundingSphere();S.scene.add(m);}z.c0=z.mesh.geometry.attributes.color.array.slice();z.k0=z.gm?.geometry.attributes.color.array.slice();z.b=z.g=null;}
+  for(const s of slots){await rest();put(zone[zi(s)],s.x,s.y,s.z,s.yaw,SC,MINI[s.id],s.id,true);}await rest();pls.forEach(o=>{const j=JOB[o.m.id]??o.m.rec[0],M=typeof j==='string'?MINI[j]:j;put(zone[7],o.x,.645,o.z,face(neg(F))+.0,1.22,M,o.m.id,false);});
+  for(const z of zone){await rest();z.mesh=z.b.mesh({cast:false,receive:false});z.gm=z.g.empty?null:z.g.mesh({type:'basic',cast:false,receive:false});for(const m of[z.mesh,z.gm])if(m){m.matrixAutoUpdate=false;m.geometry.computeBoundingSphere();S.scene.add(m);}z.c0=z.mesh.geometry.attributes.color.array.slice();z.k0=z.gm?.geometry.attributes.color.array.slice();z.b=z.g=null;}
   // ── 이름표 ── 270칸 + 업무 칸을 한 장에
   const cv=document.createElement('canvas');cv.width=cv.height=2048;const g=cv.getContext('2d'),tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
   {const p=[],u=[],q=(x,y,z,yaw,w,h,cx,cy,cw,ch)=>{const c=Math.cos(yaw),s=Math.sin(yaw);for(const[a,b]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){p.push(x+c*(a-.5)*w,y+(b-.5)*h,z-s*(a-.5)*w);u.push((cx+a*cw)/2048,1-(cy+(1-b)*ch)/2048);}};
@@ -102,10 +103,10 @@ export async function build(app){
   const jtag=(i,md)=>{const x=i%8*255,y=1804+(i>>3)*81,m=jobs[i];g.textAlign='center';g.textBaseline='middle';g.fillStyle=md?'#fbf6ea':'#54483f';g.fillRect(x,y,254,80);g.fillStyle=md?MED[md]||'#e2571f':'#7a6b5e';g.fillRect(x,y,254,8);fit(m.title,x+127,y+34,236,30,700,md?'#2b1f18':'#cbbba8');fit(md?{gold:'금메달',silver:'은메달',bronze:'동메달',bot:'춘식에게 위임'}[md]||'완료':'아직 안 한 일',x+127,y+62,230,19,600,md?'#8a6a52':'#a3927f');};
   let have=null,done='';
   // 찾은 기록(Set)과 끝낸 업무에 맞춰 색을 바꿉니다
-  const refresh=(ids=new Set(),cleared=app.save?.d?.cleared||{})=>{const s=ids instanceof Set?ids:new Set(ids);let any=false;zone.forEach((z,zk)=>{let ch=false;z.old=true;const C=z.mesh.geometry.attributes.color,G=z.gm?.geometry.attributes.color;for(const it of z.items){const on=zk===7?!!cleared[it.key]:s.has(it.key);if(it.on===on)continue;it.on=on;ch=any=true;if(on){C.array.set(z.c0.subarray(it.i0,it.i1),it.i0);G?.array.set(z.k0.subarray(it.j0,it.j1),it.j0);}else{dark();for(let i=it.i0;i<it.i1;i+=3){C.array[i]=col.r;C.array[i+1]=col.g;C.array[i+2]=col.b;}for(let i=it.j0;i<it.j1;i+=3){G.array[i]=col.r;G.array[i+1]=col.g;G.array[i+2]=col.b;}}
-        if(it.pn){col.set(on?'#ffdca4':'#a08e78').multiplyScalar(on?.72:.5);for(let i=it.j0;i<it.j0+it.pn;i+=3){G.array[i]=col.r;G.array[i+1]=col.g;G.array[i+2]=col.b;}}if(zk<7)tag(+it.key.slice(1)-1,on);}if(ch){C.needsUpdate=true;if(G)G.needsUpdate=true;}});
-    jobs.forEach((m,i)=>jtag(i,cleared[m.id]?.medal));tx.needsUpdate=true;have=s;return s.size;};
-  refresh(new Set(app.save?.d?.rec||[]));
+  const refG=function*(ids=new Set(),cleared=app.save?.d?.cleared||{}){const s=ids instanceof Set?ids:new Set(ids);let any=false;for(let zk=0;zk<zone.length;zk++){const z=zone[zk];let ch=false;z.old=true;const C=z.mesh.geometry.attributes.color,G=z.gm?.geometry.attributes.color;for(const it of z.items){const on=zk===7?!!cleared[it.key]:s.has(it.key);if(it.on===on)continue;it.on=on;ch=any=true;if(on){C.array.set(z.c0.subarray(it.i0,it.i1),it.i0);G?.array.set(z.k0.subarray(it.j0,it.j1),it.j0);}else{dark();for(let i=it.i0;i<it.i1;i+=3){C.array[i]=col.r;C.array[i+1]=col.g;C.array[i+2]=col.b;}for(let i=it.j0;i<it.j1;i+=3){G.array[i]=col.r;G.array[i+1]=col.g;G.array[i+2]=col.b;}}
+        if(it.pn){col.set(on?'#ffdca4':'#a08e78').multiplyScalar(on?.72:.5);for(let i=it.j0;i<it.j0+it.pn;i+=3){G.array[i]=col.r;G.array[i+1]=col.g;G.array[i+2]=col.b;}}if(zk<7){tag(+it.key.slice(1)-1,on);yield;}}if(ch){C.needsUpdate=true;if(G)G.needsUpdate=true;}}
+    for(let i=0;i<jobs.length;i++){jtag(i,cleared[jobs[i].id]?.medal);yield;}tx.needsUpdate=true;have=s;return s.size;},refresh=(a,b)=>{const g=refG(a,b);let r;while(!(r=g.next()).done);return r.value;};
+  for(const _ of refG(new Set(app.save?.d?.rec||[])))await rest();
   // 멀리 있는 구역은 거친 도형으로(20 m 밖에서 기념품 하나는 열 픽셀 남짓). 한 번에 하나씩만 만듭니다
   // 꺾인 복도라 이웃한 구간까지만 보입니다. 벽 너머 진열장은 그리지 않습니다. 모퉁이는 두 구간에 다 듭니다
   const inSec=(s,p)=>{const o=s.at(0),x=p.x-o[0],z=p.z-o[1],a=x*s.f[0]+z*s.f[1],e=x*s.r[0]+z*s.r[1];return a>(s.i?-W-.6:-1)&&a<(s.i<5?s.L+W+.6:s.L+HL+1)&&Math.abs(e)<(s.i<5||a<s.L?W/2+.7:HW/2+.7);};
@@ -117,7 +118,7 @@ export async function build(app){
     const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:650}},vertexShader:'uniform float t,k;void main(){vec3 p=position;p.y=mod(p.y-t*(.45+fract(p.x*7.)*.35),6.)-1.;p.x+=sin(t*.7+p.z*3.)*.25;vec4 v=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(.055*k/-v.z,1.5,9.);gl_Position=projectionMatrix*v;}',fragmentShader:'void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.93,.97,1.,smoothstep(.5,.15,d)*.9);}'});const o=new THREE.Points(g,m);o.position.set(E[0],0,E[1]);o.frustumCulled=false;return o;})();S.scene.add(sn);const byId=new Map(slots.map(s=>[s.id,s]));
   const near=(x,z)=>{let b=null,d=1.3;for(const s of slots){const q=Math.hypot(s.x-x,s.z-z);if(q<d){d=q;b=s;}}return b?b.id:null;};
   const start=secs[0].at(3.0,-.55),ex=secs[0].at(.75);
-  return{key:'archive',name:'기록 전시실',scene:S.scene,solids:S.solids,spawn:{default:{x:start[0],z:start[1],yaw:secs[0].yaw},end:{x:hat(1)[0],z:hat(1)[1],yaw:last.yaw}},floor:()=>0,cam:{dist:3.2,height:1.9,min:1.2,ceil:2.75,distAt:()=>3.1},
+  return{key:'archive',jobsAt:pls.map(q=>({id:q.m.id,x:q.x,z:q.z})),jobsDir:[F[0],F[1]],name:'기록 전시실',scene:S.scene,solids:S.solids,spawn:{default:{x:start[0],z:start[1],yaw:secs[0].yaw},end:{x:hat(1)[0],z:hat(1)[1],yaw:last.yaw}},floor:()=>0,cam:{dist:3.2,height:1.9,min:1.2,ceil:2.75,distAt:()=>3.1},
     spots:[{id:'archive-out',x:ex[0],z:ex[1],r:1.1,label:'5층 복도로 나가기',act:{go:['f5','archive']}}],recs:[],npc:[],slots,near,refresh,sections:secs.map(s=>({name:s.name,color:s.c,x:s.at(s.lead)[0],z:s.at(s.lead)[1],yaw:s.yaw})),
     map:{x0:S.bounds[0],z0:S.bounds[1],x1:S.bounds[2],z1:S.bounds[3],walls:S.walls,rooms:[]},light:S.L,tris:S.tris,space:S,
     update(dt,t,hero){const p=hero?.g?.position||hero?.pos||hero||start;S.tick(dt,t,hero,0);far({x:p.x||0,z:p.z||0},(app.q?.level??1)<2);const w=Math.hypot(p.x-E[0],p.z-E[1])<24;sn.visible=w;if(w){sn.material.uniforms.t.value=t;sn.material.uniforms.k.value=(app.h||720)*.9;}const n=near(p.x||0,p.z||0);frame.visible=!!n;if(n){const s=byId.get(n);frame.position.set(s.x+Math.sin(s.yaw)*.27,s.y,s.z+Math.cos(s.yaw)*.27);frame.rotation.y=s.yaw;}},

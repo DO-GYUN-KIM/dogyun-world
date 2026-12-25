@@ -1,0 +1,6 @@
+// 기록 전시실의 업무 진열대 뒤에, 플레이하다 찍힌 사진을 액자로 겁니다. 아직 안 한 업무 자리는 비어 있습니다.
+import {THREE,canvas,texture} from '../core/kit.js';import {Snap} from '../core/snap.js';
+const G=new THREE.PlaneGeometry(1.5,1.2);
+export async function hang(A){if(!A?.jobsAt)return;const[fx,fz]=A.jobsDir,H=A.hung??=new Map();for(const j of A.jobsAt){const u=Snap.get(j.id),o=H.get(j.id);if(!u||o?.u===u)continue;const i=new Image();await new Promise(r=>{i.onload=i.onerror=r;i.src=u;});if(!i.width)continue;
+    const t=texture(canvas(320,256,(g,w,h)=>{g.fillStyle='#f7f3e8';g.fillRect(0,0,w,h);const W=w-20,Q=h-20,s=Math.max(W/i.width,Q/i.height);g.save();g.beginPath();g.rect(10,10,W,Q);g.clip();g.drawImage(i,10+(W-i.width*s)/2,10+(Q-i.height*s)*.42,i.width*s,i.height*s);g.restore();}));
+    if(o){o.m.material.map.dispose();o.m.material.map=t;o.u=u;continue;}const m=new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:t,color:'#e2d8c8'}));m.position.set(j.x+fx*.74,1.98,j.z+fz*.74);m.rotation.y=Math.atan2(-fx,-fz);const b=new THREE.Mesh(new THREE.BoxGeometry(1.58,1.28,.04),new THREE.MeshLambertMaterial({color:'#4a3428'}));b.position.z=-.026;const p=new THREE.Mesh(new THREE.BoxGeometry(.05,1.36,.04),b.material);p.position.set(0,-1.3,-.04);m.add(b,p);A.scene.add(m);H.set(j.id,{u,m});}}

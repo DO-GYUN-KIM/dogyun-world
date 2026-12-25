@@ -3,7 +3,7 @@
 // axdeCar({split:true}) → 같은 것에 parts:{frame,nose,seat,pedal,susp,batt,mount,motor,diff,axle} 와 big·small·chain 을 따로 줍니다(제작기에서 하나씩 붙입니다).
 // axdeCar() → {g, wheels:[fl,fr,rl,rr](x축 회전), steer:[fl,fr](y축 회전), driver, seat, body, sw(조향 핸들), R(바퀴 반지름), drive(뒷바퀴 각도, 떨림)}
 import {THREE,batch,vmat,label,TAU,lerp,clamp} from '../core/kit.js';
-import {wheel} from './lib_drive.js';
+import {wheel,pbr} from './lib_drive.js';
 // 프레임 마디 좌표는 본인 콕핏 검토 그림(옆면 눈금, 등각)에서 읽었습니다. CAD X(메인 롤후프=0, 앞=+), Z(아래 레일=0) → z=X/1000-.125, y=Z/1000+.065
 //   메인 롤후프 0·꼭대기 1010 / 앞 롤후프 780·542.7 / 앞 세로대 1180 / 앞 끝 1680 / 뒷지지대 발 -417 / 뒤 끝 -718. 좌우 폭은 등각 그림의 투영을 풀어 얻은 값(오차 2 cm 안팎)
 // 겉모습은 대회장에서 찍은 111번 차 사진 넉 장을 보고 만들었습니다: 검은 강관, 빨간 옆판, 번호판, 회색 천이 깔린 통좌석, 빨간 벨트, 베이지 목받침,
@@ -47,7 +47,8 @@ function rimWheel(R,w){const b=batch(),K='#1d1d1e',p=[[R*.66,-.46],[R*.8,-.5],[R
   b.cyl(0,0,0,R*.67,R*.67,w*.9,'#141516',{rz:PI/2,seg:30,open:true});b.cyl(0,0,0,R*.64,R*.64,w*.5,'#0f1011',{rz:PI/2,seg:24});for(const s of[-1,1]){b.tor(s*w*.43,0,0,R*.655,.005,'#c3c9cc',{ry:PI/2,seg:34,rs:5});b.cyl(s*w*.34,0,0,R*.17,R*.17,.02,'#aeb6bb',{rz:PI/2,seg:16});b.cyl(s*w*.36,0,0,R*.09,R*.09,.02,'#1b1e21',{rz:PI/2,seg:12});for(let i=0;i<5;i++){const a=i/5*TAU;b.cyl(s*w*.365,Math.cos(a)*R*.125,Math.sin(a)*R*.125,.006,.006,.012,'#4a5157',{rz:PI/2,seg:6});}
     for(let i=0;i<10;i++){const a=i/10*TAU,q=(r,d)=>[s*w*(r<R*.3?.35:.41),Math.cos(a+d)*r,Math.sin(a+d)*r],T=[q(R*.16,0),q(R*.36,0),q(R*.64,.17),q(R*.64,-.17)];b.rod(T[0],T[1],0.0085,'#b4bbbf',5);b.rod(T[1],T[2],.006,'#b4bbbf',5);b.rod(T[1],T[3],.006,'#b4bbbf',5);}}
   return b.geometry();}
-export function axdeCar({split=false}={}){const g=new THREE.Group(),bs={},one=batch(),use=n=>split?bs[n]??=batch():one,T='#1b1e22',r=.0145;let b=use('frame');
+// real: 색을 보고 금속과 고무를 나누는 재질(반사 환경이 있는 장면에서만 켭니다)
+export function axdeCar({split=false,real=false}={}){const g=new THREE.Group(),bs={},one=batch(),use=n=>split?bs[n]??=batch():one,T='#1b1e22',r=.0145;let b=use('frame');
   const rod=(a,c,k=r,col=T)=>b.rod(a,c,k,col,8),mir=(a,c,k,col)=>{rod(a,c,k,col);rod([-a[0],a[1],a[2]],[-c[0],c[1],c[2]],k,col);};
   const N=(w,X,Z)=>[w/1000,Z/1000+.065,X/1000-.125];
   const A0=N(188,0,0),A1=N(255,0,265),AT=N(112,0,890),F0=N(165,780,40),F1=N(200,780,265),F2=N(160,780,500),V0=N(157,1180,40),V1=N(186,1180,305),V2=N(150,1190,442),E0=N(160,1680,40),E1=N(160,1680,360),B0=N(157,-417,0),B1=N(162,-417,265),C0=N(162,-718,0),C1=N(166,-718,265),K0=N(228,365,265);
@@ -80,13 +81,13 @@ export function axdeCar({split=false}={}){const g=new THREE.Group(),bs={},one=ba
   // 배터리 상자, 모터, 뒷축
   const[my,mz]=MOTOR;b=use('batt');casePart(b,0,.435,-.262);b.tube([[-.27,.4,-.2],[-.285,.32,-.22],[-.24,.2,-.25],[-.19,.12,-.05],[-.2,.1,.3]],.007,'#1f8a5c',{seg:14,rs:5});b.tube([[-.27,.39,-.24],[-.29,.3,-.25],[-.23,.18,-.24],[-.18,.115,-.04],[-.19,.1,.3]],.006,'#c3141c',{seg:14,rs:5});
   b=use('mount');mountPart(b,.03,my,mz);b=use('motor');motorPart(b,.03,my,mz);b=use('axle');shaftPart(b,0,RA[0],RA[1],.52);b=use('diff');diffPart(b,-.06,RA[0],RA[1]);carrierPart(b,-.03,RA[0],RA[1]);
-  const mo={type:'std',roughness:.42,metalness:.22},parts={};let body;if(split){body=new THREE.Group();for(const n in bs){parts[n]=bs[n].mesh(mo);body.add(parts[n]);}}else body=one.mesh(mo);g.add(body);for(const s of[-1,1]){const n=label('111',{h:.135,size:110,font:'b',w:700,color:'#e0432a'});n.position.set(s*.2385,.267,.485);n.rotation.y=s*(PI/2-.1);(parts.nose||body).add(n);const a=label('AXDE',{h:.05,size:60,font:'d',color:'#fff'});a.position.set(s*.243,.44,.4);a.rotation.set(0,s*(PI/2-.09),0);(parts.frame||body).add(a);}
+  const mo={type:'std',roughness:.42,metalness:.22},parts={};let body;if(split){body=new THREE.Group();for(const n in bs){parts[n]=bs[n].mesh(mo);body.add(parts[n]);}}else body=one.mesh(mo);if(real)body.traverse(m=>{if(m.isMesh)m.material=pbr({gloss:.3,rough:.55});});g.add(body);for(const s of[-1,1]){const n=label('111',{h:.135,size:110,font:'b',w:700,color:'#e0432a'});n.position.set(s*.2385,.267,.485);n.rotation.y=s*(PI/2-.1);(parts.nose||body).add(n);const a=label('AXDE',{h:.05,size:60,font:'d',color:'#fff'});a.position.set(s*.243,.44,.4);a.rotation.set(0,s*(PI/2-.09),0);(parts.frame||body).add(a);}
   // 헬멧 쓴 운전자(숨길 수 있음)
   const D=batch(),suit='#e9e5da';D.rbox(0,.39,.06,.33,.44,.2,.07,suit,{rx:-.78});D.box(0,.45,.135,.05,.4,.02,'#e2571f',{rx:-.78});D.rbox(0,.2,.27,.32,.16,.26,.06,suit);for(const s of[-1,1]){D.rod([s*.17,.53,-.02],[s*.23,.4,.22],.048,suit,8);D.rod([s*.23,.4,.22],[s*.1,.5,.47],.04,suit,8);D.sph(s*.1,.505,.49,.043,'#20262b',{seg:8});D.rod([s*.09,.2,.3],[s*.1,.36,.8],.064,suit,8);D.rod([s*.1,.36,.8],[s*.09,.22,1.2],.052,suit,8);D.rbox(s*.09,.25,1.27,.08,.2,.09,.02,'#20262b',{rx:-.2});}
   D.cyl(0,.61,-.08,.06,.07,.1,'#20262b',{seg:10});D.sph(0,.73,-.07,.145,'#f4f1e8',{seg:16,sz:1.12});D.sph(0,.735,-.007,.124,'#151b21',{seg:14,sy:.52,sx:1.02});D.box(0,.872,-.09,.05,.02,.21,'#e2571f');D.rbox(0,.648,.045,.13,.06,.08,.02,'#f4f1e8');const driver=D.mesh({type:'std',roughness:.55});g.add(driver);
   const h=batch();h.box(0,0,0,.2,.05,.006,'#b9a98c');h.tor(0,0,0,.105,.0135,'#17191c',{seg:26});h.box(0,.03,.0,.06,.04,.006,'#b9a98c');h.cyl(0,0,0,.028,.028,.03,'#c9ced2',{rx:PI/2,seg:12});const sw=h.mesh({type:'std',roughness:.5});sw.position.set(0,.505,.53);sw.rotation.x=-.5;g.add(sw);
   // 바퀴
-  const wf=rimWheel(.26,.19),wr=rimWheel(.26,.21),wm=vmat({type:'std',roughness:.62}),wheels=[],steer=[];
+  const wf=rimWheel(.26,.19),wr=rimWheel(.26,.21),wm=real?pbr({gloss:.5,rough:.78}):vmat({type:'std',roughness:.62}),wheels=[],steer=[];
   for(const z of[.85,REAR])for(const s of[1,-1]){const w=new THREE.Mesh(z>0?wf:wr,wm);w.castShadow=true;if(z>0){const p=new THREE.Group();p.position.set(s*.625,.26,z);p.add(w);g.add(p);steer.push(p);}else{w.position.set(s*.625,.26,z);g.add(w);}wheels.push(w);}
   // 스프로킷과 체인
   const big=sprocket(64,R2,.008,'#a3abb1').mesh({type:'std',roughness:.35,metalness:.5}),small=sprocket(15,R1,.012,'#c9d1d6').mesh({type:'std',roughness:.35,metalness:.5});big.position.set(SX,...RA);small.position.set(SX,...MOTOR);g.add(big,small);

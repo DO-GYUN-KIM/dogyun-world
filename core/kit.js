@@ -7,6 +7,10 @@ export const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, smooth=(
 export const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)), TAU=Math.PI*2;
 export const wrap=a=>{a=(a+Math.PI)%TAU;return(a<0?a+TAU:a)-Math.PI;}, dampA=(a,b,k,dt)=>a+wrap(b-a)*(1-Math.exp(-k*dt));
 export const D2R=Math.PI/180;
+// 긴 일을 잘게 나눕니다. const rest=slicer(); 를 두고 단계 사이에서 await rest() 를 부르면, ms 넘게 일했을 때만 화면과 손가락에 차례를 넘깁니다(setTimeout 은 4 ms 씩 늦어져 쓰지 않습니다)
+const _mq=[],_mp=typeof MessageChannel==='undefined'?null:new MessageChannel();if(_mp)_mp.port1.onmessage=()=>_mq.shift()?.();
+export const breathe=()=>new Promise(r=>{if(_mp){_mq.push(r);_mp.port2.postMessage(0);}else setTimeout(r,0);});
+export function slicer(ms=12){let t=performance.now();return()=>performance.now()-t<ms?undefined:breathe().then(()=>{t=performance.now();});}
 export function rng(seed=1){let s=seed>>>0||1;const r=()=>{s=Math.imul(s^s>>>15,s|1);s^=s+Math.imul(s^s>>>7,s|61);return((s^s>>>14)>>>0)/4294967296;};let q=seed*2654435761>>>0;
   const m=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
   m.range=(a,b)=>a+(b-a)*m();m.int=(a,b)=>Math.floor(m.range(a,b+1));m.pick=a=>a[Math.floor(m()*a.length)];m.shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(m()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};return m;}
@@ -75,6 +79,8 @@ export const FONT={d:'"Gasoek One","Noto Sans CJK KR","Apple SD Gothic Neo",sans
 export function canvas(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);return c;}
 export function texture(c,o={}){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=o.aniso||4;if(o.repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...o.repeat);}if(o.nearest){t.magFilter=THREE.NearestFilter;}return t;}
 // 여러 줄 글자판. h=실제 높이(m). 반환 메시의 +z가 앞면입니다.
+// 글이 W 안에 들어올 때까지 글자를 d 씩 줄입니다. 한 칸씩 재던 것을 비율로 어림잡아 두세 번만 잽니다(재는 일이 무겁습니다). 고른 크기는 한 칸씩 잰 것과 같습니다
+export function fitFont(g,t,W,s,d,font){const w=n=>{g.font=font(s-n*d);return g.measureText(t).width;};const m=w(0);if(m<=W)return s;let n=Math.max(1,Math.ceil((s-s*W/m)/d));while(w(n)>W)n++;while(n>1&&w(n-1)<=W)n--;g.font=font(s-n*d);return s-n*d;}
 export function label(text,{h=.5,size=64,font='b',weight=700,color='#10202b',bg=null,pad=.35,align='center',emissive=false,radius=.18,line=1.25,border=null,double=false}={}){
   const L=String(text).split('\n'),m=document.createElement('canvas').getContext('2d'),F=`${weight} ${size}px ${FONT[font]}`;m.font=F;const w=Math.ceil(Math.max(...L.map(s=>m.measureText(s).width))+size*pad*2),H=Math.ceil(size*(line*L.length+pad*1.1));
   const c=canvas(w,H,(g)=>{if(bg){g.fillStyle=bg;const r=size*radius;g.beginPath();g.roundRect(0,0,w,H,r);g.fill();if(border){g.strokeStyle=border;g.lineWidth=size*.07;g.beginPath();g.roundRect(g.lineWidth/2,g.lineWidth/2,w-g.lineWidth,H-g.lineWidth,r);g.stroke();}}
@@ -94,8 +100,9 @@ uniform sampler2D T;uniform vec2 D;uniform vec3 g;uniform float k;
 #endif
 void main(){float h=normalize(p).y;vec3 K=h>0.?mix(b,a,pow(clamp(h*1.6,0.,1.),.55)):mix(b,c,clamp(-h*3.,0.,1.));
 #ifdef CITY
-vec3 d=normalize(p);float e=max(d.y,0.),w=dot(d.xz/max(length(d.xz),.001),D)*.5+.5;w*=w;vec2 u=d.xz/(e+.16);float n=texture2D(T,u*.03).r*.62+texture2D(T,u.yx*.083+.4).r*.38,q=smoothstep(.36,.7,n)*smoothstep(.01,.16,e);
-K+=k*(g*(exp(-e*13.)*(.2+.8*w)+q*exp(-e*5.)*(.1+.55*w))+b*q*(.34-.2*e));
+vec3 d=normalize(p);float e=max(d.y,0.),w=dot(d.xz/max(length(d.xz),.001),D)*.5+.5;w*=w;vec2 u=d.xz/(e+.16);float n=texture2D(T,u*.03).r*.5+texture2D(T,u.yx*.083+.4).r*.32+texture2D(T,u*.21+.7).r*.18,m=texture2D(T,(u-D*.35)*.03).r*.6+texture2D(T,(u-D*.35).yx*.083+.4).r*.4,q=smoothstep(.36,.66,n)*smoothstep(.01,.14,e),r=clamp((n-m)*2.6+.5,0.,1.);
+/* 눈구름 밑에 도시 불빛이 번집니다: 지평선의 띠, 구름의 불빛 받은 쪽(r), 위로 갈수록 식은 보랏빛 */
+K+=k*(g*(exp(-e*9.)*(.42+1.05*w)+q*exp(-e*3.4)*(.12+.62*w)*(.35+1.1*r))+vec3(.03,.024,.036)*exp(-e*2.6)*(.45+.55*w)+b*q*(.3-.2*e)*(.5+.8*r));
 #endif
 gl_FragColor=vec4(K,1.);
 #include <tonemapping_fragment>
@@ -147,7 +154,10 @@ export function lights(scene,{mode='night',q={shadow:1024},range=26}={}){const C
 // 반사용 환경맵(하늘색 위·지평선 불빛·어두운 바닥). scene.environment에 넣으면 금속·유리가 살아납니다.
 const envc=new Map();
 export function env(renderer,{top='#16283a',hor='#ffb870',bot='#2a3236',k=1}={}){const key=[top,hor,bot,k].join();if(envc.has(key))return envc.get(key);const s=new THREE.Scene(),c=batch();c.box(0,9,0,20,.2,20,top);c.box(0,-9,0,20,.2,20,bot);const mid=new THREE.Color(top).lerp(new THREE.Color(hor),.35);for(let i=0;i<4;i++){const a=i*Math.PI/2;c.box(Math.sin(a)*10,0,Math.cos(a)*10,20,18,.2,'#'+mid.getHexString(),{ry:a});}for(let i=0;i<9;i++){const a=i/9*TAU;c.box(Math.sin(a)*8.5,-1+(i%3)*2.2,Math.cos(a)*8.5,1.3,1.1,.1,hor,{ry:a});}
-  s.add(c.mesh({type:'basic',side:THREE.DoubleSide,cast:false,receive:false}));const g=new THREE.PMREMGenerator(renderer);const t=g.fromScene(s,.03).texture;g.dispose();t.userData={env:{top,hor,bot,k}};envc.set(key,t);return t;}
+  s.add(c.mesh({type:'basic',side:THREE.DoubleSide,cast:false,receive:false}));const g=new THREE.PMREMGenerator(renderer);const rt=g.fromScene(s,.03),t=rt.texture;g.dispose();t.userData={env:{top,hor,bot,k},rt};envc.set(key,t);return t;}
+// 업무마다 6 MB씩 남던 반사 그림 가운데 지금 쓰지 않는 것을 비웁니다. 다음에 들어가면 다시 만듭니다
+const drops=new Map();export function onEnvDrop(f,key){drops.set(key,f);}
+export function dropEnv(used){for(const[k,t]of envc)if(!used.has(t)){t.userData.rt.dispose();envc.delete(k);}for(const f of drops.values())f(used);}
 // 그래픽 장치를 잃었다 되찾은 뒤 반사 환경을 다시 만듭니다
 export function renewEnv(renderer,scenes){envc.clear();for(const s of scenes){const e=s.environment?.userData?.env;if(e)s.environment=env(renderer,e);}}
 
@@ -193,11 +203,18 @@ export class Car{constructor(o={}){Object.assign(this,{x:0,z:0,yaw:0,v:0,steer:0
   // Pure Pursuit 조향값(-1..1)
   pursue(path,s,ld){const g=path.at(s+ld),dx=g.x-this.x,dz=g.z-this.z,a=wrap(this.yaw-Math.atan2(dx,dz)),l=Math.hypot(dx,dz)||1e-6;return clamp(Math.atan2(2*this.L*Math.sin(a),l)/this.maxSteer,-1,1);}}
 export const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String((s%60).toFixed(1)).padStart(4,'0');};
+// 그림자 재질: three 는 하나를 뼈 있는 것, 여러 벌 찍는 것, 보통 것에 번갈아 쓰며 그때마다 셰이더를 다시 고릅니다. 종류별로 따로 두면 고르는 시간이 없어집니다(모양은 같음)
+const _dm={};export function shadowMat(o){const m=o.material;if(!o.castShadow||o.customDepthMaterial||Array.isArray(m)||!m||m.alphaMap||m.alphaTest>0||m.displacementMap)return;const k=o.isSkinnedMesh?'s':o.isInstancedMesh?o.instanceColor?'c':'i':'';if(!k)return;if(!_dm[k]){_dm[k]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});_dm[k].userData.shared=true;}o.customDepthMaterial=_dm[k];}
+// 납작한 양면 투명 판은 앞뒤를 나눠 두 번 그릴 까닭이 없습니다(three 는 그때마다 셰이더까지 다시 고릅니다). 한 가지 색으로만 칠하는 것도 겹치는 순서가 결과를 바꾸지 않습니다
+export function onePass(o){for(const m of[].concat(o.material||[]))if(m.transparent&&m.side===THREE.DoubleSide&&!m.forceSinglePass){const g=o.geometry;let f=/^(Plane|Shape|Circle|Ring)Geometry$/.test(g?.type||'')||m.isMeshBasicMaterial&&!m.map&&!m.vertexColors&&!m.depthWrite;if(!f&&g?.attributes.position){g.boundingBox||g.computeBoundingBox();const b=g.boundingBox,x=b.max.x-b.min.x,y=b.max.y-b.min.y,z=b.max.z-b.min.z;f=Math.min(x,y,z)<Math.max(x,y,z)*.002;}if(f)m.forceSinglePass=true;}}
 // ── 안 보이는 것 덜 그리기 ──────────────────────────────
 // 붙박이 묶음(InstancedMesh, userData.still)에서 화면에 들 것만 남기고, 몇 픽셀도 안 되는 먼 물건은 건너뜁니다. 장면마다 한 번만 부릅니다.
 // far: 붙박이 묶음을 그릴 가장 먼 거리(m). 큰 물건(집 등, 반지름 4 m 이상)에는 걸지 않습니다
 export function lean(scene,{px=0,near=34,far:FAR=1e9}={}){if(scene.userData.lean)return;const Z=scene.userData.lean={px,n:0,L:[],S:[],p:new THREE.Vector3(1e9,0,0),f:new THREE.Vector3(),fov:0};const m=new THREE.Matrix4(),v=new THREE.Vector3(),s=new THREE.Vector3(),q=new THREE.Quaternion(),d=new THREE.Vector3(),c=new THREE.Vector3();
-  const LO=[];scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.still&&o.count>=12){const n=o.count,g=o.geometry;g.boundingSphere||g.computeBoundingSphere();o.computeBoundingSphere();const M=o.instanceMatrix.array.slice(),C=o.instanceColor?.array.slice(),B=new Float32Array(n*4);for(let i=0;i<n;i++){m.fromArray(M,i*16);m.decompose(v,q,s);c.copy(g.boundingSphere.center).applyMatrix4(m).applyMatrix4(o.matrixWorld);B.set([c.x,c.y,c.z,g.boundingSphere.radius*Math.max(s.x,s.y,s.z)],i*4);}const big=g.boundingSphere.radius<1.5&&B[3]>4;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.instanceColor?.setUsage(THREE.DynamicDrawUsage);const e={o,n,M,C,B,cap:big?1e9:FAR};Z.L.push(e);
+  // 묶음 하나의 크기와 무게. prep(rest)로 미리 나눠서 재 둘 수 있습니다
+  const size=o=>{const u=o.userData,w=o.matrixWorld.elements,b=new THREE.Box3().setFromObject(o);u.rad=b.isEmpty()?1e9:b.getSize(v).length()/2;b.getCenter(v);u.off=[v.x-w[12],v.y-w[13],v.z-w[14]];let n=0;o.traverse(x=>{if(x.isMesh)n+=(x.geometry.index?.count??x.geometry.attributes.position.count)/3*(x.isInstancedMesh?x.count:1);if(x.isSkinnedMesh)n=-1e9;});u.heavy=n>9000&&u.rad<=4;};
+  Z.prep=async rest=>{if(!px)return;scene.updateMatrixWorld();for(const o of scene.children.slice()){if(o.isInstancedMesh||o.isPoints||o.isLight||o.isSprite||o.userData.rad!==undefined)continue;size(o);await rest();}};
+  const LO=[];scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.still&&o.count>=12){const n=o.count,g=o.geometry;g.boundingSphere||g.computeBoundingSphere();o.computeBoundingSphere();const M=o.instanceMatrix.array.slice(),C=o.instanceColor?.array.slice(),B=new Float32Array(n*4);for(let i=0;i<n;i++){m.fromArray(M,i*16);m.decompose(v,q,s);c.copy(g.boundingSphere.center).applyMatrix4(m).applyMatrix4(o.matrixWorld);B.set([c.x,c.y,c.z,g.boundingSphere.radius*Math.max(s.x,s.y,s.z)],i*4);}const big=g.boundingSphere.radius<1.5&&B[3]>4;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.instanceColor?.setUsage(THREE.DynamicDrawUsage);const e={o,n,M,C,B,cap:big?1e9:FAR};Z.L.push(e);shadowMat(o);/* 여러 벌 찍는 것과 보통 것이 재질 하나를 같이 쓰면 프레임마다 셰이더를 두 번씩 다시 고릅니다 */if(o.material.onBeforeCompile===THREE.Material.prototype.onBeforeCompile)o.material=o.material.clone();
       // 먼 것은 거친 도형으로: 덩어리(자동차)는 점을 모으고, 가지가 많은 나무는 실선보다 가는 가지를 뺍니다
       if(px&&g.attributes.position.count>900){const w=new THREE.InstancedMesh(g.boundingSphere.radius<3?coarse(g,.24):noTwig(g,.05),o.material,n);if(C)w.instanceColor=new THREE.InstancedBufferAttribute(C.slice(),3);w.receiveShadow=o.receiveShadow;w.frustumCulled=false;w.count=0;for(const T of[w.instanceMatrix,w.instanceColor])T?.setUsage(THREE.DynamicDrawUsage);w.position.copy(o.position);e.far=w;LO.push([o.parent,w]);}}});
   for(const[p,w]of LO)p.add(w);const was=scene.onBeforeRender;scene.onBeforeRender=(r,sc,cam,...a)=>{was?.call(scene,r,sc,cam,...a);if(!cam.isPerspectiveCamera)return;const e=cam.matrixWorld.elements;c.set(e[12],e[13],e[14]);d.set(-e[8],-e[9],-e[10]);
@@ -205,12 +222,12 @@ export function lean(scene,{px=0,near=34,far:FAR=1e9}={}){if(scene.userData.lean
       for(const{o,n,M,C,B,cap,far:W}of Z.L){let k=0,kw=0;const A2=W?.instanceMatrix.array,K2=W?.instanceColor?.array;const lim=Math.min(far,cap*(1-(Z.cut||0)*.13));const A=o.instanceMatrix.array,K=o.instanceColor?.array;for(let i=0;i<n;i++){const x=B[i*4]-c.x,y=B[i*4+1]-c.y,z=B[i*4+2]-c.z,R=B[i*4+3]+3.2,D=Math.sqrt(x*x+y*y+z*z);if(D>near+R){if(D-R>lim)continue;const w=x*d.x+y*d.y+z*d.z,u=Math.sqrt(Math.max(0,D*D-w*w));if(H<1.5&&u*CH-w*SH>R)continue;}
           if(W&&D>46+R){for(let j=0;j<16;j++)A2[kw*16+j]=M[i*16+j];if(K2)for(let j=0;j<3;j++)K2[kw*3+j]=C[i*3+j];kw++;continue;}
           for(let j=0;j<16;j++)A[k*16+j]=M[i*16+j];if(K)for(let j=0;j<3;j++)K[k*3+j]=C[i*3+j];k++;}
-        for(const[q,c]of[[o,k],[W,kw]])if(q){q.count=c;if(c)for(const T of[q.instanceMatrix,q.instanceColor])if(T){T.clearUpdateRanges();T.addUpdateRange(0,c*T.itemSize);T.needsUpdate=true;}}}}
-    if(!Z.px||Z.n++%12)return;const T=2*Math.tan(cam.fov*Math.PI/360)/r.domElement.height*(1+(Z.cut||0)*.3);
+        for(const[q,c]of[[o,k],[W,kw]])if(q){q.count=c;/* 0개라도 부르면 그 값을 다 치르므로 숨깁니다. 다른 까닭으로 숨은 것은 건드리지 않습니다 */if(!c){if(q.visible){q.visible=false;q.userData.lz=1;}}else if(q.userData.lz){q.visible=true;q.userData.lz=0;}if(c)for(const T of[q.instanceMatrix,q.instanceColor])if(T){T.clearUpdateRanges();T.addUpdateRange(0,c*T.itemSize);T.needsUpdate=true;}}}}
+    if(!Z.px||Z.n++%12)return;let made=0;const T=2*Math.tan(cam.fov*Math.PI/360)/r.domElement.height*(1+(Z.cut||0)*.3);
     for(const o of scene.children){if(o.isInstancedMesh||o.isPoints||o.isLight||o.isSprite)continue;const u=o.userData,w=o.matrixWorld.elements;
-      if(u.rad===undefined){const b=new THREE.Box3().setFromObject(o);u.rad=b.isEmpty()?1e9:b.getSize(v).length()/2;b.getCenter(v);u.off=[v.x-w[12],v.y-w[13],v.z-w[14]];let n=0;o.traverse(x=>{if(x.isMesh)n+=(x.geometry.index?.count??x.geometry.attributes.position.count)/3*(x.isInstancedMesh?x.count:1);if(x.isSkinnedMesh)n=-1e9;});u.heavy=n>9000&&u.rad<=4;}
+      if(u.rad===undefined)size(o);
       if(u.rad>4)continue;const D=Math.hypot(w[12]+u.off[0]-c.x,w[13]+u.off[1]-c.y,w[14]+u.off[2]-c.z),tiny=2*u.rad<Z.px*D*T*(u.tiny?1.15:1);
-      const dull=u.heavy&&!tiny&&D>(u.dull?26:30);if(tiny!==!!u.tiny||dull!==!!u.dull){u.tiny=tiny;u.dull=dull;if(dull)u.copy??=farCopy(o,u.rad*.036);o.traverse(x=>x.layers.set(tiny||(x.userData.far?!dull:dull)?31:0));}}};}
+      let dull=u.heavy&&!tiny&&D>(u.dull?26:30);/* 거친 모형은 한 번에 하나만 만듭니다. 못 만든 것은 다음 차례까지 원래 모형 그대로 */if(dull&&!u.copy&&made++)dull=false;if(tiny!==!!u.tiny||dull!==!!u.dull){u.tiny=tiny;u.dull=dull;if(dull)u.copy??=farCopy(o,u.rad*.036);o.traverse(x=>x.layers.set(tiny||(x.userData.far?!dull:dull)?31:0));}}};}
 
 // 멀리서 볼 때 쓰는 거친 도형: cell(m) 격자 안의 꼭짓점을 한 점으로 모으고 납작해진 면을 버립니다. 법선과 색은 원래 면의 것을 씁니다. userData.src = 새 꼭짓점마다 원래 번호(색을 나중에 바꿀 때 씁니다).
 export function coarse(g,cell){if(g.index)g=g.toNonIndexed();const P=g.attributes.position,n=P.count,K=new Map(),id=new Int32Array(n),S=[];for(let i=0;i<n;i++){const k=(Math.round(P.getX(i)/cell)+4096)*67108864+(Math.round(P.getY(i)/cell)+4096)*8192+Math.round(P.getZ(i)/cell)+4096;let e=K.get(k);if(e===undefined){K.set(k,e=S.length);S.push([0,0,0,0]);}const s=S[e];s[0]+=P.getX(i);s[1]+=P.getY(i);s[2]+=P.getZ(i);s[3]++;id[i]=e;}
@@ -230,5 +247,5 @@ const usedBy=live=>{const G=new Set(),M=new Set(),T=new Set();for(const s of liv
 // 장면이 쥔 그래픽 메모리를 비웁니다. live: 계속 쓸 장면들(거기서 쓰는 것은 남깁니다).
 // soft: 재질(셰이더)은 남기고 그림·도형만 내립니다. 다시 그리면 저절로 올라오므로 잠깐 떠나는 구역에 씁니다.
 export function dispose(o,live=[],{soft=false}={}){const U=usedBy(live),T=new Set();o.traverse(n=>{if(n.geometry&&!n.isSprite&&!U.G.has(n.geometry))n.geometry.dispose();if(n.isInstancedMesh)n.dispose();if(n.isLight)n.dispose?.();if(n.skeleton&&!U.G.has(n.geometry))n.skeleton.dispose();
-    for(const m of mats(n)){if(U.M.has(m))continue;texOf(m,t=>T.add(t));if(!soft)m.dispose();}});
+    for(const m of mats(n)){if(U.M.has(m)||m===_dm.s||m===_dm.i||m===_dm.c)continue;texOf(m,t=>T.add(t));if(!soft)m.dispose();}});
   for(const t of[o.background,o.environment])if(t?.isTexture)T.add(t);for(const t of T)if(!gpuOnly(t)&&!U.T.has(t.source)&&(soft||t!==glowT))t.dispose();}

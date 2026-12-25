@@ -25,12 +25,12 @@ export class Input{
     {let d=null;addEventListener('pointerdown',e=>{d=e.target;},true);addEventListener('click',e=>{if(e.detail&&d&&touchRoot.contains(d)&&!touchRoot.contains(e.target)){e.stopImmediatePropagation();e.preventDefault();}},true);}
     // 시점 드래그 + 탭
     const P=new Map();
-    dom.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});try{dom.setPointerCapture(e.pointerId)}catch(_){ }});
-    dom.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===2){p.x=e.clientX;p.y=e.clientY;const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),d0=Math.hypot(a.sx-b.sx,a.sy-b.sy)||1;if(!P.pz&&Math.abs(d/d0-1)>.28){P.pz=1;this.emit('pinch',d>d0?1:-1);}return;}P.pz=0;this.lx+=e.clientX-p.x;this.ly+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;});
+    dom.addEventListener('pointerdown',e=>{this.emit('pdown',e.clientX,e.clientY,e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});try{dom.setPointerCapture(e.pointerId)}catch(_){ }});
+    dom.addEventListener('pointermove',e=>{this.emit('pmove',e.clientX,e.clientY,e.pointerId);const p=P.get(e.pointerId);if(!p)return;if(P.size===2){p.x=e.clientX;p.y=e.clientY;const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),d0=Math.hypot(a.sx-b.sx,a.sy-b.sy)||1;if(!P.pz&&Math.abs(d/d0-1)>.28){P.pz=1;this.emit('pinch',d>d0?1:-1);}return;}P.pz=0;this.lx+=e.clientX-p.x;this.ly+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;});
     const up=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);
       if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<12&&performance.now()-p.t<900){const r=dom.getBoundingClientRect();
         this.taps.push({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)});}};
-    dom.addEventListener('pointerup',up);dom.addEventListener('pointercancel',e=>P.delete(e.pointerId));
+    for(const k of['pointerup','pointercancel'])dom.addEventListener(k,e=>this.emit('pup',e.clientX,e.clientY,e.pointerId,k));dom.addEventListener('pointerup',up);dom.addEventListener('pointercancel',e=>P.delete(e.pointerId));
     dom.addEventListener('wheel',e=>{this.emit('wheel',e.deltaY);},{passive:true});
     // 아이폰 사파리: 화면 왼쪽 끝에서 스틱을 밀면 '뒤로 가기'가 되고, 두 손가락을 벌리면 화면이 커집니다. 게임 화면과 스틱 자리에서만 막습니다
     for(const n of[dom,touchRoot])n.addEventListener('touchstart',e=>{if(e.cancelable&&!e.target.closest?.('button'))e.preventDefault();},{passive:false});

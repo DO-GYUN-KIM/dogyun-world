@@ -53,6 +53,6 @@ p{margin:0;word-break:keep-all}
 /* 설정의 저장 줄 */
 .set .row1{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:12px;padding:10px 0;border-top:1.5px solid var(--line);min-height:52px}.set .sv{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.set .sv span{font-size:15px;flex:1 1 130px;word-break:keep-all}.set .sv span.no{color:var(--red);font-weight:600}.set .sv .btn{min-height:44px;padding:8px 14px;font-size:15px}
 /* 본문 끝과 고정 단추 사이, 아래가 더 있다는 표시 */
-.card.st.dn>.row::before{content:"아래에 더 있습니다";flex:1 0 100%;height:16px;margin:-5px 0 -5px;text-align:center;color:var(--ink2);font:600 13px/16px var(--b);pointer-events:none}
+.card.st.dn>.row::before{content:"아래에 더 있어요";flex:1 0 100%;height:16px;margin:-5px 0 -5px;text-align:center;color:var(--ink2);font:600 13px/16px var(--b);pointer-events:none}
 
 .real{margin:0;padding-left:18px;font-size:15px;line-height:1.55}.real li{margin-top:7px;word-break:keep-all}.real em{font:600 12px/1 var(--m);font-style:normal;color:var(--teal);margin-right:7px}

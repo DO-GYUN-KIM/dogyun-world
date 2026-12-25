@@ -36,7 +36,7 @@ export class UI{
   // 글이 길면 읽을 만큼 더 둡니다(1초에 14자). 폰에서는 한 번에 두 줄까지
   toast(t,tone='',sec=1.6){if(tone!=='big')sec=Math.max(sec,.45+String(t).length/14);const e=h('div','toast '+tone,t);this.ts.append(e);this._lt=9;while(this.ts.childElementCount>(this.app.input?.touch?2:3))this.ts.firstChild.remove();e._t=sec;setTimeout(()=>e.remove(),sec*1000+2500);}
   // 말풍선 자막(게임을 멈추지 않음)
-  caption(who,text,sec=3.2){this.capEl?.remove();const e=this.capEl=h('div','cap '+capC(who));e.append(...say(who,text));this.hud.append(e);e._at=this.app.time;e._need=.9+text.length/12;this.capT=Math.max(sec,e._need);this._lt=9;if(who==='춘식')this.app.audio.play('chunsik');}
+  caption(who,text,sec=3.2){if(this.vo)text=this.vo(who,text);/* 걷는 사람에 맞춘 이름(world/who.js) */this.capEl?.remove();const e=this.capEl=h('div','cap '+capC(who));e.append(...say(who,text));this.hud.append(e);e._at=this.app.time;e._need=.9+text.length/12;this.capT=Math.max(sec,e._need);this._lt=9;if(who==='춘식')this.app.audio.play('chunsik');}
   // 사실 카드: tag = 기록 | 실측 | 모델 계산 | 미확인 | 추정
   fact(text,tag='기록',sec=9){this.factEl?.remove();this.factEl=null;/* 손이 바쁠 때는 읽지 못합니다. 결과 화면으로 미룹니다 */if(this.app.stage){const N=this.app.notes??=[];if(!N.some(n=>n[1]===text))N.push([tag,text]);return;}const e=this.factEl=h('div','fact');const m=h('em',tag==='모델 계산'?'m':tag==='미확인'||tag==='추정'?'u':'',tag);e.append(m,document.createTextNode(text));this.hud.append(e);this.factT=Math.max(sec,1.5+text.length/12);this._lt=9;}
   // hint(null,true): 시간이 다 된 것. 다른 글에 가려 못 보인 만큼은 더 두고 지웁니다(적어도 3초)
@@ -59,7 +59,7 @@ export class UI{
   buttons(list){const r=h('div','row');for(const [t,fn,c] of list){const b=h('button','btn '+(c||''),t);b.type='button';b.onclick=()=>{this.app.audio.unlock();this.app.audio.play(c==='go'?'good':'tap');fn();};r.append(b);}return r;}
   // 대화. lines=[[누구,말],…], opts=[…] → 고른 번호
   talk(lines,opts){return new Promise(res=>{if(this.app.auto&&!this.app.talkInTest){res(0);return;}let i=0;this.hud.style.visibility='hidden';const e=h('div','cap talk');this.layer.append(e);const done=v=>{e.remove();this.hud.style.visibility='';removeEventListener('keydown',key,true);res(v);};
-      const show=()=>{const [w,t]=lines[i];e.className='cap talk '+capC(w);e.textContent='';e.append(...say(w,t));this.app.audio.duck(.9+t.length*.05);if(w==='춘식')this.app.audio.play('chunsik');else this.app.audio.play('tap');
+      const show=()=>{const w=lines[i][0],t=this.vo?this.vo(w,lines[i][1]):lines[i][1];e.className='cap talk '+capC(w);e.textContent='';e.append(...say(w,t));this.app.audio.duck(.9+t.length*.05);if(w==='춘식')this.app.audio.play('chunsik');else this.app.audio.play('tap');
         if(i===lines.length-1&&opts){const g=h('div','opts');opts.forEach((o,k)=>{const b=h('button','',o);b.type='button';b.onclick=ev=>{ev.stopPropagation();done(k);};g.append(b);});e.append(g);}};
       const next=()=>{if(i<lines.length-1){i++;show();}else if(!opts)done(0);};
       const key=ev=>{if(['Space','Enter','KeyE'].includes(ev.code)&&!ev.repeat){if(i===lines.length-1&&opts){if(ev.code!=='KeyE'&&document.activeElement?.closest('.opts'))return;}ev.preventDefault();ev.stopPropagation();next();}else if(opts&&i===lines.length-1&&/^Digit[1-9]$/.test(ev.code)){const k=+ev.code[5]-1;if(k<opts.length)done(k);}};

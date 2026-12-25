@@ -17,7 +17,7 @@ export default class extends Micro{
       for(const[x,z]of[[3.3,1.9],[3.55,2.2],[3.1,2.3]]){b.cyl(x,.75,z,.025,.03,1,'#5b8a4a',{seg:5});b.cyl(x,1.3,z,.07,.07,.34,'#7a4b32',{seg:7});}
       b.set(4.7,.3,.6,-.6);b.box(0,.8,0,.09,1.6,.09,'#8a6a4c');b.rbox(0,1.35,.06,1.5,.62,.08,.02,'#fff6e2');b.set();guy(b,{x:-3.35,y:.3,z:2.6,ry:.9,top:'#e2a13a',hat:'#d8573d',arms:'hold'});});this.g.add(m);
     const sg=plate(1.4,.52,(g,W,H)=>{g.fillStyle='#fff6e2';g.fillRect(0,0,W,H);txt(g,'작은 번호 먼저',W/2,H/2,H*.42);});sg.position.set(4.7-.56*.12,1.65,.6+.83*.12);sg.rotation.y=-.6;this.g.add(sg);
-    const wm=new THREE.MeshStandardMaterial({color:W,roughness:.18,metalness:.05});const w=new THREE.Mesh(new THREE.PlaneGeometry(6,14).rotateX(-Math.PI/2),wm);w.position.set(0,.02,-1.4);w.receiveShadow=true;this.g.add(w);
+    const wm=new THREE.MeshStandardMaterial({color:W,roughness:.18,metalness:.05});const w=new THREE.Mesh(new THREE.PlaneGeometry(6,14).rotateX(-Math.PI/2),wm);w.position.set(0,.02,-1.4);w.receiveShadow=true;this.g.add(w);{/* 돌 밑 그늘과 물속 바닥 무늬 */const d=this.mk(b=>{const c='#3f97aa';for(const s of[-1,1]){b.box(s*2.36,.026,-4.4,.24,.006,7.6,c);b.box(s*1.13,.026,-4.8,.2,.006,6.6,c);b.box(s*.66,.026,3.55,.18,.006,3.9,c);b.box(s*1.66,.026,.5,.2,.006,2.6,c,{ry:s*-.7});}for(let i=0;i<26;i++){const s=i%3;b.sph(s===2?(i*.37%1-.5)*1.1:(s?1:-1)*1.75+(i*.61%1-.5)*1.1,.02,s===2?.9+(i*.29%1)*4.2:-8+(i*.43%1)*6.4,.1+(i%4)*.03,i%2?'#4aa7b8':'#8fd6dc',{seg:7,sy:.12});}},{cast:false});this.g.add(d);}
     this.rip=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.012,.05),new THREE.MeshBasicMaterial({color:'#c9f3f3',transparent:true,opacity:.7}),36);this.rip.frustumCulled=false;this.g.add(this.rip);this.rd=Array.from({length:36},(_,i)=>({s:i%3,x:R.range(-.55,.55),u:R()*7,l:R.range(.5,1.2)}));this.o3=new THREE.Object3D();
     // 오리
     const duck=this.mk(b=>{b.sph(0,.2,0,.36,'#ffd23f',{sy:.72,sz:1.15,seg:14});b.sph(0,.27,-.38,.13,'#ffc21f',{sy:.9,rx:.5});for(const k of[-1,1])b.sph(k*.29,.25,-.04,.2,'#ffc21f',{sx:.4,sy:.62,sz:1.2});b.sph(0,.58,.2,.23,'#ffd94f',{seg:14});b.rbox(0,.54,.44,.2,.07,.18,.02,'#f07a2a');for(const k of[-1,1])b.sph(k*.1,.63,.4,.035,'#1b1f22',{seg:7});b.sph(0,.82,.16,.06,'#ffc21f',{seg:6});});
@@ -26,9 +26,9 @@ export default class extends Micro{
     this.gates=[-1,1].map(s=>{const o=new THREE.Group();o.add(this.mk(b=>{for(let i=0;i<5;i++)b.rbox(-.64+i*.32,.45,0,.26,.62,.08,.02,i%2?'#f2e6cf':'#d8573d');b.box(0,.78,0,1.55,.09,.12,'#7b3a2a');}));o.position.set(s*LX,0,-1.35);this.g.add(o);return{o,y:0};});
     this.out=[];this.miss=0;this.block=0;this.wait=0;this.view({at:[0,.4,-1.2],dir:[0,.78,1],w:9.2,h:7.6,p:{w:6.6,h:9,at:[0,.4,-1.2],dir:[0,.95,1]}},true);}
   idle(){this.c.ui.stat('n','한 줄',`${this.out.length}/14`);}
-  play(dt,i){this.idle();this.block-=dt;if(this.out.length>=6)this.twist('뒤쪽 오리는 번호가 식으로 적혀 있습니다');const [A,B]=this.q;const s=this.lr(i);
-    if(!A.length||!B.length){this.wait-=dt;if(this.wait<=0&&(A.length||B.length)){this.go(A.length?0:1);this.wait=.16;}if(!this.said&&this.t>0){this.said=1;this.note('남은 줄은 그대로 흘려보냅니다');}}
-    else if(s>=0&&this.block<=0){if(this.q[s][0].n<this.q[1-s][0].n){this.go(s);this.block=.13;}else{this.miss++;this.block=.55;const d=this.q[s][0];this.hurt(V3(d.x,.8,d.z+.4),`${d.n}번보다 ${this.q[1-s][0].n}번이 작습니다`);}}
+  play(dt,i){this.idle();this.block-=dt;if(this.out.length>=6)this.twist('뒤쪽 오리는 번호가 식으로 적혀 있어요');const [A,B]=this.q;const s=this.lr(i);
+    if(!A.length||!B.length){this.wait-=dt;if(this.wait<=0&&(A.length||B.length)){this.go(A.length?0:1);this.wait=.16;}if(!this.said&&this.t>0){this.said=1;this.note('남은 줄은 그대로 흘려보내요');}}
+    else if(s>=0&&this.block<=0){if(this.q[s][0].n<this.q[1-s][0].n){this.go(s);this.block=.13;}else{this.miss++;this.block=.55;const d=this.q[s][0];this.hurt(V3(d.x,.8,d.z+.4),`${d.n}번보다 ${this.q[1-s][0].n}번이 작아요`);}}
     if(this.out.length===14)this.win(this.miss===0&&this.t<11?'gold':this.miss<=2&&this.t<16?'silver':'bronze',[['비교 실수',this.miss+'번']]);}
   go(s){const d=this.q[s].shift();this.out.push(d);d.k=this.out.length;d.t=0;d.x0=d.x;d.z0=d.z;this.gates[s].y=1;this.c.audio.play('beep',{m:67+this.out.length,d:.09});this.sparks.burst(V3(d.x,.4,d.z+.5),'#dffafa',6,{v:1.6,size:.07});this.q[s].forEach((e,i)=>e.i=i);}
   G(){return this.miss===0;}

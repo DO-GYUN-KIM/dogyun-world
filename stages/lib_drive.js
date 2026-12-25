@@ -1,5 +1,6 @@
 // 주행 스테이지 넷(autorace·tt02·r2·axde)이 함께 쓰는 도구
 import {THREE,PAL,batch,mat,vmat,canvas,texture,clamp,lerp,damp,wrap,TAU,rng,FONT,glow,glowTex} from '../core/kit.js';
+import {human} from './lib_human.js';
 export const H=1/60;
 // ── 고정 스텝 사이를 부드럽게: step 끝에 put(), frame에서 at(alpha) ──
 export class Pose{constructor(x=0,y=0,z=0,yaw=0){this.a=[x,y,z,yaw];this.b=[x,y,z,yaw];this.p=new THREE.Vector3(x,y,z);this.yaw=yaw;}
@@ -41,7 +42,8 @@ export function limoBody(b,k,{accent='#5dff8a',body='#e6eaeb',wheels=false,num=t
 // 검은 원판에 굵은 돌기가 난 바퀴(지름 96 mm)
 function limoWheel(b,k,x,y,z,r=.0475,w=.038){const R=Math.PI/2,c='#17191a';b.cyl(x*k,y*k,z*k,r*.9*k,r*.9*k,w*k,c,{rz:R,seg:16});for(let i=0;i<12;i++){const a=i/12*TAU;for(const s of[-1,1])b.box((x+s*w*.28)*k,(y+Math.cos(a+s*.13)*r*.93)*k,(z+Math.sin(a+s*.13)*r*.93)*k,w*.42*k,r*.14*k,r*.3*k,'#202324',{rx:a+s*.13});}
   for(const s of[-1,1]){b.cyl((x+s*w*.5)*k,y*k,z*k,r*.7*k,r*.72*k,.003*k,'#2b2f31',{rz:R,seg:18});for(let i=0;i<3;i++){const a=i/3*TAU+.4;b.box((x+s*w*.54)*k,(y+Math.cos(a)*r*.3)*k,(z+Math.sin(a)*r*.3)*k,.002*k,r*.5*k,r*.2*k,'#3b4043',{rx:a+.5});}}return b;}
-export function limo(k,o={}){const g=new THREE.Group(),b=batch();limoBody(b,k,o);const body=b.mesh({type:'std',roughness:.42,metalness:.08});g.add(body);const wb=batch();limoWheel(wb,k,0,0,0);const wg=wb.geometry(),wm=vmat({type:'std',roughness:.7}),W=[];
+// real: 색을 보고 금속과 고무를 나누는 재질(반사 환경이 있는 장면에서만)
+export function limo(k,o={}){const g=new THREE.Group(),b=batch();limoBody(b,k,o);const body=o.real?pmesh(b,{gloss:.26,rough:.46}):b.mesh({type:'std',roughness:.42,metalness:.08});g.add(body);const wb=batch();limoWheel(wb,k,0,0,0);const wg=wb.geometry(),wm=o.real?pbr({gloss:.5,rough:.74}):vmat({type:'std',roughness:.7}),W=[];
   for(const [x,z]of[[-.0905,.1],[.0905,.1],[-.0905,-.1],[.0905,-.1]]){const h=new THREE.Group(),w=new THREE.Mesh(wg,wm);w.castShadow=true;h.position.set(x*k,.0475*k,z*k);h.add(w);g.add(h);W.push(h);}
   g.userData={body,W,spin(d,steer){for(let i=0;i<4;i++){W[i].children[0].rotation.x+=d/(.0475*k);if(i<2)W[i].rotation.y=-steer;}}};return g;}
 // 반투명 유령 재질
@@ -50,15 +52,8 @@ export function ghostMat(color='#7fe3ff',opacity=.34){return new THREE.MeshBasic
 export function truss(b,a,c,w=.6,color='#8b99a1'){const A=new THREE.Vector3(...a),C=new THREE.Vector3(...c),d=C.clone().sub(A),L=d.length(),n=Math.max(2,Math.round(L/(w*1.6)));d.normalize();const u=Math.abs(d.y)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0),s=new THREE.Vector3().crossVectors(d,u).normalize().multiplyScalar(w/2);u.multiplyScalar(w/2);
   const P=(t,i,j)=>{const p=A.clone().addScaledVector(d,t).addScaledVector(s,i).addScaledVector(u,j);return[p.x,p.y,p.z];};for(const[i,j]of[[-1,-1],[1,-1],[-1,1],[1,1]])b.rod(P(0,i,j),P(L,i,j),w*.07,color,5);
   for(let k=0;k<n;k++){const t0=k/n*L,t1=(k+1)/n*L,f=k%2?1:-1;b.rod(P(t0,-1,-f),P(t1,-1,f),w*.04,color,4);b.rod(P(t0,1,-f),P(t1,1,f),w*.04,color,4);b.rod(P(t0,-f,1),P(t1,f,1),w*.04,color,4);}return b;}
-// 얼굴 없는 앉은·선 사람들. list=[{x,y,z,yaw,sit,s}]
-export class Crowd{constructor(scene,list,R=rng(5)){const n=list.length;this.l=list;const mk=f=>{const b=batch();f(b);return b.geometry();};
-    const cols=['#3b6fd6','#d8402f','#f4c430','#3fae6a','#eaf2f3','#4f5b66','#8d5bb5','#f0682e','#2b3440','#7fb7c9'],hair=['#1b1816','#2a211c','#3a2a20','#181a1f'];
-    const top=mk(b=>{b.rbox(0,.3,0,.42,.5,.26,.07,'#fff');for(const s of[-1,1]){b.box(s*.25,.3,.06,.11,.4,.13,'#eee',{rx:-.5});b.box(s*.2,.14,.24,.1,.1,.28,'#e6e6e6');}}),head=mk(b=>{b.sph(0,.74,0,.145,PAL.skin,{seg:9});b.box(0,.57,0,.11,.1,.11,PAL.skin);}),hr=mk(b=>{b.sph(0,.785,-.02,.158,'#fff',{seg:9,sy:.82});}),leg=mk(b=>{for(const s of[-1,1]){b.box(s*.11,.02,.2,.16,.15,.46,'#27313a');b.box(s*.11,-.24,.4,.14,.46,.15,'#222b33');b.box(s*.11,-.47,.46,.15,.08,.26,'#e8e8e4');}});
-    const m=vmat({});this.M=[top,head,hr,leg].map(g=>{const i=new THREE.InstancedMesh(g,m,n);i.frustumCulled=false;scene.add(i);return i;});const c=new THREE.Color();list.forEach((p,i)=>{p.ph=R()*6;p.e=R();this.M[0].setColorAt(i,c.set(R.pick(cols)));this.M[2].setColorAt(i,c.set(R.pick(hair)));this.M[1].setColorAt(i,c.set('#fff'));this.M[3].setColorAt(i,c.set('#fff'));});
-    this.d=new THREE.Object3D();this.k=0;this.amp=0;for(let i=0;i<n;i++)this.set(i,0,0);}
-  set(i,y,r){const p=this.l[i],d=this.d;d.position.set(p.x,p.y+.55+y,p.z);d.rotation.set(0,p.yaw+r,0);d.scale.setScalar(p.s||1);d.updateMatrix();for(const m of this.M)m.setMatrixAt(i,d.matrix);}
-  cheer(v=1){this.amp=Math.max(this.amp,v);}
-  update(dt,t){this.amp=Math.max(0,this.amp-dt*.5);const n=this.l.length,c=Math.min(n,this.amp>.02?Math.ceil(n/3):12);for(let k=0;k<c;k++){const i=this.k=(this.k+1)%n,p=this.l[i];this.set(i,Math.max(0,Math.sin(t*9+p.ph))*.22*this.amp*p.e,Math.sin(t*.7+p.ph)*.18);}for(const m of this.M)m.instanceMatrix.needsUpdate=true;}}
+// 관중석의 사람들. list=[{x,y,z,yaw,s}]. 몸은 core/crowd.js
+export {Stands as Crowd} from '../core/crowd.js';
 // 그때그때 다시 그리는 화면판. draw(fn)
 export class Screen{constructor(w,h,pw,ph,o={}){this.c=canvas(pw,ph,()=>{});this.g=this.c.getContext('2d');this.t=texture(this.c);this.m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:this.t,transparent:!!o.alpha,side:o.double?THREE.DoubleSide:THREE.FrontSide,toneMapped:!!o.tone}));this.w=pw;this.h=ph;this.key=null;}
   draw(f,key){if(key!==undefined&&key===this.key)return;this.key=key;f(this.g,this.w,this.h);this.t.needsUpdate=true;}}
@@ -87,10 +82,8 @@ export function fact(ui,t,tag,sec=9){ui.fact(t,tag,sec);}
 export function say(ui,who,t,sec=3.2){ui.caption(who,t,sec);const e=ui.capEl;if(!e||!ui.app.input.touch||innerHeight>=460)return;const c=ui.app.input.controls,l=c.stick==='x'?264:c.stick?206:14,r=c.buttons?.length?216:14;Object.assign(e.style,{top:'auto',bottom:'8px',translate:'none',left:l+'px',width:Math.min(620,Math.max(220,ui.hud.clientWidth-l-r))+'px',padding:'6px 12px 7px'});}
 // 옆모습 다각형 pts=[[z,y]…]을 너비 w로 밀어낸 덩어리(차체용). cx: 중심 x, 모서리 r만큼 깎음
 export function side(b,pts,w,color,{x=0,r=.02}={}){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(-p[0],p[1])));const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.001,w-2*r),bevelEnabled:r>0,bevelSize:r*.7,bevelThickness:r,bevelSegments:1,curveSegments:2});g.translate(0,0,-(w-2*r)/2);const m=new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(x,0,0);return b.geom(g,m,color);}
-// 서 있는 사람(얼굴 없음)
-export function person(b,x,y,z,yaw=0,{top='#3b6fd6',leg='#2b3440',hair='#201b18',s=1,arm=0,hat=null}={}){const c=Math.cos(yaw),n=Math.sin(yaw),P=(a,h,f)=>[x+(a*c+f*n)*s,y+h*s,z+(-a*n+f*c)*s],o={ry:yaw};const B=(a,h,f,w,hh,d,col)=>{const p=P(a,h,f);b.box(p[0],p[1],p[2],w*s,hh*s,d*s,col,o);};
-  for(const k of[-1,1]){B(k*.1,.4,0,.15,.8,.17,leg);B(k*.1,.04,.05,.15,.08,.28,'#e8e6e0');b.rod(P(k*.24,1.32,0),P(k*(.28-.1*arm),1.32-.5+arm*.62,.06+.2*arm),.055*s,top,6);b.sph(...P(k*(.28-.1*arm),1.32-.54+arm*.68,.07+.21*arm),.06*s,PAL.skin,{seg:6});}
-  const t=P(0,1.1,0);b.rbox(t[0],t[1],t[2],.4*s,.62*s,.24*s,.06*s,top,o);const hd=P(0,1.6,.01),hr=P(0,1.645,-.025);b.sph(hd[0],hd[1],hd[2],.14*s,PAL.skin,{seg:9});b.sph(hr[0],hr[1],hr[2],.152*s,hat||hair,{seg:9,sy:.82});return b;}
+// 서 있는 사람. 모양은 lib_human.js 한 곳에서 만듭니다(특정인을 본뜨지 않은 일반 모형)
+export function person(b,x,y,z,yaw=0,{top='#3b6fd6',leg='#2b3440',hair='#201b18',s=1,arm=0,hat=null,style,lod=1,...o}={}){return human(b,{x,y,z,ry:yaw,s,top,pants:leg,hair,lod,style:style??Math.abs(Math.round(x*7+z*3))%4,arms:arm?'wave':Math.abs(Math.round(x*3+z*5))%3===1?'front':'down',cap:hat,...o});}
 // 닫힌 부드러운 곡선 → 고르게 다시 찍은 점 n개
 export function loop(P,n=400,sm=8){let q=[];const N=P.length;for(let i=0;i<N;i++){const a=P[(i-1+N)%N],b=P[i],c=P[(i+1)%N],d=P[(i+2)%N];for(let k=0;k<24;k++){const t=k/24;q.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)));}}
   const S=q=>q.map((p,i)=>{const a=q[(i-1+q.length)%q.length],b=q[(i+1)%q.length];return[p[0]*.5+(a[0]+b[0])*.25,p[1]*.5+(a[1]+b[1])*.25];});let L=[0];q.forEach((p,i)=>{const b=q[(i+1)%q.length];L.push(L[i]+Math.hypot(b[0]-p[0],b[1]-p[1]));});const T=L.at(-1),o=[];let i=0;for(let k=0;k<n;k++){const s=k/n*T;while(L[i+1]<s)i++;const a=q[i%q.length],b=q[(i+1)%q.length],t=(s-L[i])/(L[i+1]-L[i]||1);o.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)]);}let r=o;for(let k=0;k<sm;k++)r=S(r);return r;}
@@ -127,3 +120,40 @@ export function both(m){const g=m.geometry,P=[...g.attributes.position.array],N=
 let grainT;export function grainTex(){if(grainT)return grainT;const R=rng(77);grainT=texture(canvas(256,256,(g,w)=>{g.clearRect(0,0,w,w);for(let i=0;i<3400;i++){g.fillStyle=i%2?`rgba(0,0,0,${.05+R()*.16})`:`rgba(255,255,255,${.04+R()*.12})`;g.fillRect(R()*w,R()*w,.8+R()*1.5,.8+R()*1.5);}}),{repeat:[1,1],aniso:8});return grainT;}
 export const grainMat=(op=1)=>new THREE.MeshBasicMaterial({map:grainTex(),transparent:true,opacity:op,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 export function grain(w,d,m,op=1){const g=new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*w/m,U.getY(i)*d/m);return new THREE.Mesh(g,grainMat(op));}
+
+// ── 타는 맛: 서스펜션 용수철(앞뒤 숙임, 좌우 쏠림, 출렁임), 속도에 따라 넓어지는 화각, 코너 안쪽을 먼저 보는 눈, 노면 떨림 ──
+// 보이는 것만 움직입니다. 판정과 물리 값에는 손대지 않습니다. 떨림과 화각은 '화면 흔들림' 설정과 기기의 '동작 줄이기'를 따릅니다
+export class Ride{
+  // s: 장면 축척(1이면 사람 크기 차), w: 용수철 빠르기, z: 감쇠(작을수록 오래 출렁), roll·pitch: 라디안/(m/s²) 어림, fov: 최고 속도에서 더하는 화각, look: 코너를 먼저 보는 세기
+  constructor(ctx,o={}){this.c=ctx;this.o=Object.assign({s:1,w:13,z:.34,roll:.03,pitch:.02,fov:8,look:.5,bump:1,max:.14},o);this.y=this.r=this.p=0;this.vy=this.vr=this.vp=0;this.d=0;this.f=0;this.l=0;this.k=0;this.kr=0;}
+  get q(){return this.c.app.shk;}
+  // v 실제 속도, u 속도 비율 0..1, ax 앞뒤 가속(가속 +), ay 옆 가속(오른쪽 굽이 +), rough 노면 0..1. 결과(차체 회전에 그대로): this.p → rotation.x, this.r → rotation.z, this.y 높이
+  body(dt,v,u,ax,ay,rough=0){const o=this.o,n=Math.max(1,Math.ceil(dt/.017)),h=dt/n,W=o.w*o.w,Z=2*o.z*o.w,C=(a,m)=>clamp(a,-m,m);this.d+=v*dt;const D=this.d/o.s,rx=(Math.sin(D*3.1)+Math.sin(D*7.3+1.7)*.6+Math.sin(D*13.7+.4)*.35)*u,ry=(Math.sin(D*2.3+.8)+Math.sin(D*5.9)*.5)*u,B=(.35+rough)*o.bump;
+    const tp=C(-ax*o.pitch,o.max*.8),tr=C(-ay*o.roll,o.max)+ry*.0032*B,ty=rx*.006*o.s*B;for(let i=0;i<n;i++){this.vp+=((tp-this.p)*W-this.vp*Z)*h;this.p+=this.vp*h;this.vr+=((tr-this.r)*W-this.vr*Z)*h;this.r+=this.vr*h;this.vy+=((ty-this.y)*W*1.6-this.vy*Z)*h;this.y+=this.vy*h;}
+    this.p=C(this.p,o.max);this.r=C(this.r,o.max*1.25);return this;}
+  // 부딪힘: 차체가 앞으로 처박히고 화면이 앞으로 쏠렸다 돌아옵니다. m 세기, sx 부딪힌 쪽(-1 왼쪽, 1 오른쪽)
+  hit(m=1,sx=0){this.vp+=1.5*m;this.vr+=sx*1.7*m;this.vy+=.55*m*this.o.s;this.k=Math.max(this.k,m);this.kr=sx||(Math.random()<.5?-1:1);}
+  // 턱을 넘을 때
+  hop(m=1){this.vy+=.9*m*this.o.s;this.vp-=.7*m;}
+  // 카메라 마무리(ChaseCam.update 다음에). base 기준 화각, u 속도 비율, kap 앞길 굽음(오른쪽 +, 0..1쯤), add 부스트처럼 더하는 화각
+  cam(dt,cam,base,u,kap=0,add=0){const q=this.q,o=this.o;this.f=damp(this.f,u*u*o.fov*(.4+.6*q)+add*(.3+.7*q),4.2,dt);this.l=damp(this.l,clamp(kap,-1,1)*o.look*.2*(.5+.5*q),3.2,dt);this.k=Math.max(0,this.k-dt*2.6);const k=this.k*this.k*q;cam.userData.fov=base+this.f-k*7;/* 세로 화면은 화각이 위 한계(88도)에 걸려 넓어지지 않으므로, 느릴 때 조금 좁혔다가 달리면 넓힙니다 */const A=this.c.app,sl=Math.min(1,this.f/Math.max(1,o.fov));cam.userData.hfov=A.w<A.h?base*.82+(sl*7.5-5.5)*(.35+.65*q)-k*3:undefined;this.c.fit();
+    const D=this.d/o.s;cam.rotateY(-this.l);cam.rotateZ(-this.l*.16+this.r*.3*q+k*.045*this.kr*Math.sin(this.k*19));if(q){const a=u*u*o.bump*q;cam.position.y+=(Math.sin(D*9.1)+Math.sin(D*21.7+2)*.6)*.0016*o.s*a;cam.rotateX((Math.sin(D*11.3+1)*.0007+Math.sin(D*27.1)*.0005)*a-k*.03);}}
+}
+// 차가 지나간 자리에 남는 두 줄. 천천히 그려지고 오래된 것부터 지워집니다(판 하나, 그리기 1회). step(x,z,방향,반윤거) 는 dist(m)마다 한 토막
+export class Tracks{constructor(scene,n=160,w=.05,color='#000',op=.2,y=.02){this.n=n;this.w=w;this.y=y;const g=this.g=new THREE.BufferGeometry();this.P=new Float32Array(n*12);this.C=new Float32Array(n*16);const ix=[];for(let i=0;i<n;i++){const a=i*4;ix.push(a,a+1,a+2,a+1,a+3,a+2);for(let k=0;k<4;k++)this.C.set([1,1,1,0],(a+k)*4);}g.setAttribute('position',new THREE.BufferAttribute(this.P,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(this.C,4).setUsage(THREE.DynamicDrawUsage));g.setIndex(ix);this.m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,vertexColors:true,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));this.m.frustumCulled=false;this.m.renderOrder=1;scene.add(this.m);this.i=0;this.L=[null,null];}
+  // x,z 뒤 차축 가운데, half 반윤거, a 진하기 0..1
+  add(x,z,yaw,half,a=1,min=.12){const c=Math.cos(yaw),s=Math.sin(yaw);for(const k of[0,1]){const e=k?half:-half,X=x+c*e,Z=z-s*e,l=this.L[k];if(!l){this.L[k]=[X,Z,c,s,a];continue;}const d=Math.hypot(X-l[0],Z-l[1]);if(d<min)continue;if(d<min*8){const i=this.i=(this.i+1)%this.n,j=i*12,h=this.w/2,P=this.P,C=this.C,y=this.y;P[j]=l[0]-l[2]*h;P[j+1]=y;P[j+2]=l[1]+l[3]*h;P[j+3]=l[0]+l[2]*h;P[j+4]=y;P[j+5]=l[1]-l[3]*h;P[j+6]=X-c*h;P[j+7]=y;P[j+8]=Z+s*h;P[j+9]=X+c*h;P[j+10]=y;P[j+11]=Z-s*h;C[i*16+3]=C[i*16+7]=l[4];C[i*16+11]=C[i*16+15]=a;this.g.attributes.position.needsUpdate=this.g.attributes.color.needsUpdate=true;}this.L[k]=[X,Z,c,s,a];}}
+  cut(){this.L=[null,null];}}
+// 떠 있는 먼지: 조명 아래에서만 반짝이는 작은 알갱이(점 묶음 하나). B=[반폭,높이,반깊이], 카메라 둘레에서 되감깁니다
+export class Motes{constructor(scene,n=120,{box=[8,4,8],size=.03,color='#fff2d8',op=.5,v=.06}={}){this.B=box;this.v=v;const P=this.P=new Float32Array(n*3);for(let i=0;i<n;i++){P[i*3]=Math.random()*2*box[0];P[i*3+1]=Math.random()*box[1];P[i*3+2]=Math.random()*2*box[2];}this.g=new THREE.BufferGeometry();this.W=new Float32Array(n*3);this.g.setAttribute('position',new THREE.BufferAttribute(this.W,3).setUsage(THREE.DynamicDrawUsage));this.m=new THREE.Points(this.g,new THREE.PointsMaterial({map:glowTex(),color,size,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));this.m.frustumCulled=false;this.m.renderOrder=4;scene.add(this.m);this.t=0;}
+  update(dt,c,y0=0){if(!this.m.visible)return;this.t+=dt;const[bx,by,bz]=this.B,P=this.P,W=this.W,t=this.t,md=(a,m)=>((a%m)+m)%m;for(let i=0;i<P.length;i+=3){W[i]=c.x-bx+md(P[i]+Math.sin(t*.31+i)*.3-c.x+t*this.v,2*bx);W[i+1]=y0+md(P[i+1]+t*this.v*.6*(i%2?1:-1)+Math.sin(t*.5+i)*.12,by);W[i+2]=c.z-bz+md(P[i+2]+Math.cos(t*.27+i)*.3-c.z,2*bz);}this.g.attributes.position.needsUpdate=true;}}
+// 비치는 바닥 띠: 빛기둥 같은 비침 여러 장을 한 번에. 바닥판 위에 겹쳐 그립니다. 카메라에서 빛 쪽으로 길게 늘어집니다. L=[[x,y,z,너비,색]…], len 늘어지는 비율
+export class Glints{constructor(scene,L,{y=.02,op=.5,len=1.1,w=1}={}){this.L=L;this.y=y;this.len=len;this.w=w;const g=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);this.m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:glowTex(),transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),L.length);this.m.frustumCulled=false;this.m.renderOrder=1;const c=new THREE.Color();L.forEach((q,i)=>this.m.setColorAt(i,c.set(q[4]||'#fff')));scene.add(this.m);this.o=new THREE.Object3D();}
+  update(cam){const p=cam.position,o=this.o,h=Math.max(.05,p.y-this.y);this.L.forEach((q,i)=>{const dx=q[0]-p.x,dz=q[2]-p.z,d=Math.hypot(dx,dz)||1,k=h/(h+q[1]-this.y);o.position.set(p.x+dx*k,this.y,p.z+dz*k);o.rotation.set(0,Math.atan2(dx,dz),0);o.scale.set(q[3]*this.w*(.6+k),1,Math.min(d*k*this.len,q[3]*9)+q[3]);o.updateMatrix();this.m.setMatrixAt(i,o.matrix);});this.m.instanceMatrix.needsUpdate=true;}}
+
+// 재질이 섞인 묶음: 칠한 색을 보고 금속(회색 알루미늄, 황동)과 고무·플라스틱을 셰이더가 나눕니다. 그리기는 그대로 1회, 셰이더도 하나입니다
+// scene.environment 가 있어야 금속이 살아납니다. gloss: 도장과 플라스틱의 거칠기
+const pbrC=new Map();
+export function pbr({gloss=.42,rough=.66,metal=.9}={}){const k=[gloss,rough,metal].join();let m=pbrC.get(k);if(m)return m;m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:gloss,metalness:metal});m.userData.shared=true;const u={value:rough};m.onBeforeCompile=q=>{q.uniforms.uRb=u;q.fragmentShader='uniform float uRb;\n'+q.fragmentShader.replace('#include <metalnessmap_fragment>',`float metalnessFactor=metalness;
+{vec3 c=vColor.rgb;float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),sat=(hi-lo)/max(hi,.001);float al=smoothstep(.17,.26,hi)*(1.-smoothstep(.78,.86,hi))*(1.-smoothstep(.13,.22,sat));float gr=c.g/max(c.r,.001),br=step(.4,gr)*step(gr,.7)*step(c.b/max(c.r,.001),.2)*step(c.r,.66)*step(.3,c.r);float mt=max(al,br);metalnessFactor*=mt;roughnessFactor=mix(mix(roughnessFactor,uRb,1.-smoothstep(.012,.05,hi)),.3,mt);}`);};m.customProgramCacheKey=()=>'pbr';pbrC.set(k,m);return m;}
+export function pmesh(b,o,{cast=true,receive=true}={}){const m=new THREE.Mesh(b.geometry(),pbr(o));m.castShadow=cast;m.receiveShadow=receive;return m;}

@@ -54,9 +54,15 @@ export class Pins{
     for(const[k,d]of this.m)if(!on.has(k))d.n.style.visibility='hidden';}
   dispose(){this.e.remove();}
 }
+// 흩날리는 종이: 한 묶음으로 그립니다. burst(x,y,z,장수,{v,up,c}) · update(dt). 좌우로 흔들리며 떨어지다 floor 에서 눕고 사라집니다
+export class Papers{constructor(scene,n=24,{w=.15,h=.21,floor=.02,life=2.6,map=null}={}){this.n=n;this.i=0;this.fl=floor;this.life=life;this.d=Array.from({length:n},()=>({t:0}));const m=this.m=new THREE.InstancedMesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({color:'#fff',side:THREE.DoubleSide,emissive:'#2a2822',map}),n);m.frustumCulled=false;m.visible=false;this.o=new THREE.Object3D();this.c=new THREE.Color();m.setColorAt(0,this.c.set('#fffdf6'));this.o.scale.setScalar(0);this.o.updateMatrix();for(let i=0;i<n;i++)m.setMatrixAt(i,this.o.matrix);scene.add(m);}
+  burst(x,y,z,k=5,{v=1.1,up=1.6,c=['#fffdf6','#f3efe2','#fffdf6'],life=this.life,fall=.75}={}){for(let j=0;j<k;j++){const i=this.i=(this.i+1)%this.n,d=this.d[i],a=Math.random()*6.28,q=v*(.35+Math.random()*.8);Object.assign(d,{t:life*(.7+Math.random()*.5),x,y,z,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:up*(.6+Math.random()*.7),a:Math.random()*6,b:Math.random()*6,w:2+Math.random()*3,f:fall*(.8+Math.random()*.4)});this.m.setColorAt(i,this.c.set(c[j%c.length]));}this.m.instanceColor.needsUpdate=true;this.m.visible=true;}
+  update(dt){if(!this.m.visible)return;let on=0;const o=this.o;for(let i=0;i<this.n;i++){const d=this.d[i];if(!(d.t>0))continue;d.t-=dt;on++;if(d.y>this.fl){d.vy=Math.max(-d.f,d.vy-4.2*dt);d.vx*=1-1.6*dt;d.vz*=1-1.6*dt;d.a+=d.w*dt;d.b+=dt*2.1;const s=Math.sin(d.a)*.5;d.x+=(d.vx+s*.5)*dt;d.z+=d.vz*dt;d.y=Math.max(this.fl,d.y+d.vy*dt);o.rotation.set(-1.2+s,d.b,s*.9);}else o.rotation.set(-Math.PI/2,0,d.b);o.position.set(d.x,d.y+.002*(i%5),d.z);o.scale.setScalar(d.t<.35?Math.max(0,d.t/.35):1);o.updateMatrix();this.m.setMatrixAt(i,o.matrix);}this.m.instanceMatrix.needsUpdate=true;if(!on)this.m.visible=false;}}
 // 알림 줄 위치(%)
 export function toastAt(c,pt,ls,left=50){c.ui.ts.style.top=(tall(c)?pt:ls??21)+'%';c.ui.ts.style.left=(tall(c)?50:left)+'%';}
 export const low=c=>c.app.h<480;
+// 잔업의 첫 컷: 제목이 떠 있는 1.1초 안에 가까운 그림에서 하던 자리로 물러납니다. 본게임이 시작되면 카메라는 원래 값 그대로입니다
+export function first(m,o,hold=.38){if(!m.c.app.shk)return;const V=m.V,W={...V,k:.4,_p:undefined};m.view(o,true);m.rig(0,true);m.V=W;m.anim(1.12,x=>{const k=x<hold?.4:7;W.k=k;if(W._p)W._p.k=k;},x=>x,()=>{if(m.V===W)m.V=V;});}
 // 캔버스에 쓸 글자의 웹폰트 조각을 먼저 받아 둡니다(없으면 대체 글꼴로 넘어갑니다).
 export async function fonts(text){if(!document.fonts)return;await Promise.race([Promise.all(['400 40px "Gasoek One"','700 40px "IBM Plex Sans KR"','600 40px "IBM Plex Sans KR"','600 40px "IBM Plex Mono"'].map(f=>document.fonts.load(f,text))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});}
 // 학과 로고(그가 준 그림). 흰 원판 위에 붙여 현수막·깃발에 씁니다.
